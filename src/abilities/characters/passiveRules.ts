@@ -149,7 +149,7 @@ const unmodelledDeathReason = (roleName: string): string => `${roleName} death i
  */
 export function mayorBounceApplies(query: RulesQuery, target: ParticipantBinding): boolean {
   const player = query.participant(target);
-  if (!player || !player.alive || player.actualRole !== "mayor") return false;
+  if (!player || !isTrulyAlive(player) || player.actualRole !== "mayor") return false;
   const working = query.abilityFunctions(target);
   if (!working.known || !working.value) return false;
   const gate = query.deathOutcome(target, "demon");
@@ -332,7 +332,7 @@ export function townsfolkInformationFalse(query: RulesQuery, roleId: string): Qu
   for (const source of query.inPlay("vortox")) {
     const player = query.participant(source)!;
     const role = query.roleOf(player.actualRole);
-    if (!role || !isCanonicalRole(role) || !player.alive) continue;
+    if (!role || !isCanonicalRole(role) || !isTrulyAlive(player)) continue;
     const functioning = query.abilityFunctions(source);
     if (!functioning.known) { unknown ??= functioning.reason; continue; }
     if (functioning.value) return { known: true, value: true };

@@ -4,6 +4,7 @@ import { useStorytellerStore } from "@/stores/storytellerStore";
 import type { STPlayerRecord } from "@/stores/types";
 import type { V6Ctx } from "../ctx";
 import { flash } from "../v6Store";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * BM-3b: the Gossip's Day row (https://wiki.bloodontheclocktower.com/Gossip; PO decision 5 A). "Each day, you may make a public statement.
@@ -18,7 +19,7 @@ import { flash } from "../v6Store";
 /** A living, real Gossip in the Day, outside Privacy Mode and an ended game, and the only one in play. */
 export function gossipMayAnswer(ctx: V6Ctx, player: STPlayerRecord | undefined): player is STPlayerRecord {
   return ctx.game.phase === "day" && !ctx.privacy && !ctx.ended && !!player && !player.isEmpty && !!player.participantId
-    && player.alive && player.actualRole === "gossip" && livingGossips(ctx.game).length === 1;
+    && isTrulyAlive(player) && player.actualRole === "gossip" && livingGossips(ctx.game).length === 1;
 }
 
 /** What was recorded for this Gossip today, if anything. */

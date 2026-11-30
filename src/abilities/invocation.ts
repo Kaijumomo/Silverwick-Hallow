@@ -1,6 +1,7 @@
 import type { AbilityDescriptor, AbilityInvocation, AbilityTiming, NightTriggerKind } from "./semantics";
 import type { ParticipantBinding } from "@/stores/abilityResolution";
 import type { RulesQuery } from "@/stores/rulesQuery";
+import { isTrulyAlive } from "@/stores/lifeState";
 import { isDeathEvent, previousLiveMoment } from "@/stores/lifeEvents";
 import { PIT_HAG_ARBITRARY_DEATHS } from "@/stores/gameRuleFactRegistry";
 import { encodeNightProgressComponent, nightTriggerStepKey } from "@/stores/nightProgress";
@@ -152,9 +153,10 @@ export function nightTriggerStatus(
     const windows = [...(day ? [day] : []), moment].map((at) => query.lifeEvents(at, (event) => isDeathEvent(event) && event.subject.participantId === actor.participantId));
     const events = windows.flatMap((deaths) => deaths.status === "known" ? deaths.events : deaths.recorded);
     if (windows.some((deaths) => deaths.status === "unknown")) {
-      // PO review 2026-11-15: a Sage who is alive was not killed tonight (Silverwick's life state is what the table sees), even
+      // PO review 2026-11-15: a Sage who is alive (truly: a hidden life counts) was not killed tonight, even
       // where the life record does not reach back this far (a game saved before it existed): no step.
-      if (descriptor.nightTrigger === "actorKilledByDemonTonight" && query.participant(actor)?.alive) {
+      const holderNow = query.participant(actor);
+      if (descriptor.nightTrigger === "actorKilledByDemonTonight" && holderNow && isTrulyAlive(holderNow)) {
         return { kind: "notTriggered", reason: "The Sage is alive, so they do not wake." };
       }
       const event = events.find(candidate => !consumed(candidate.id));

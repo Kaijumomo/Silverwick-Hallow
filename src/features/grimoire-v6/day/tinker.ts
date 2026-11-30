@@ -5,6 +5,7 @@ import { captureCharacterActionContext, useStorytellerStore } from "@/stores/sto
 import type { STPlayerRecord } from "@/stores/types";
 import type { V6Ctx } from "../ctx";
 import { flash } from "../v6Store";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * BM-3a: the Tinker's "might die at any time" (https://wiki.bloodontheclocktower.com/Tinker), on the Tinker's own seat menu, Day or Night
@@ -26,7 +27,7 @@ const queryOf = (ctx: V6Ctx) => createRulesQuery(ctx.game, { registry: ctx.regis
 export function tinkerMayDie(ctx: V6Ctx, player: STPlayerRecord | undefined): boolean {
   const { game } = ctx;
   return (game.phase === "day" || game.phase === "night") && !ctx.privacy && !ctx.ended && !!player && !player.isEmpty && !!player.participantId
-    && player.alive && player.actualRole === "tinker";
+    && isTrulyAlive(player) && player.actualRole === "tinker";
 }
 
 export function runTinker(ctx: V6Ctx, player: STPlayerRecord): void {
@@ -47,6 +48,6 @@ export function runTinker(ctx: V6Ctx, player: STPlayerRecord): void {
   const result = store.getState().resolveAbility(request, CANONICAL_ABILITY_SEMANTICS, captureCharacterActionContext());
   if (!result.ok) { flash(`${result.message} Use Kill if ${name} should die.`); return; }
   const after = store.getState().game?.players[current.id];
-  if (after && !after.alive) flash(game.phase === "day" ? `Announce that ${name} died.` : `${name} dies at dawn.`);
+  if (after && !isTrulyAlive(after)) flash(game.phase === "day" ? `Announce that ${name} died.` : `${name} dies at dawn.`);
   else flash(`${name} is protected and does not die.`);
 }

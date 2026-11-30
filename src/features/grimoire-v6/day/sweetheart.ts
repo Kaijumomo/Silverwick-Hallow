@@ -7,6 +7,7 @@ import { useTargetPicker, seatedParticipants } from "@/features/abilities/abilit
 import type { STPlayerRecord } from "@/stores/types";
 import type { V6Ctx } from "../ctx";
 import { flash } from "../v6Store";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * SV-1b: the Sweetheart's Day action (PO answer to Q1, 2026-11-14). "When you die, 1 player is drunk from now on."
@@ -20,7 +21,7 @@ const queryOf = (ctx: V6Ctx) => createRulesQuery(ctx.game, { registry: ctx.regis
 /** The dead Sweetheart who died today and whose choice is not made yet. */
 export function sweetheartAwaitingChoice(ctx: V6Ctx, player: STPlayerRecord | undefined): boolean {
   const { game } = ctx;
-  if (game.phase !== "day" || ctx.privacy || ctx.ended || !player || player.isEmpty || player.alive || player.actualRole !== "sweetheart" || !player.participantId) return false;
+  if (game.phase !== "day" || ctx.privacy || ctx.ended || !player || player.isEmpty || isTrulyAlive(player) || player.actualRole !== "sweetheart" || !player.participantId) return false;
   return !!sweetheartOpenDayDeath(queryOf(ctx), { playerId: player.id, participantId: player.participantId });
 }
 

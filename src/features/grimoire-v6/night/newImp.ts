@@ -1,3 +1,4 @@
+import { isTrulyAlive } from "@/stores/lifeState";
 import type { StorytellerLobbyRecord, STPlayerRecord } from "@/stores/types";
 
 /**
@@ -12,8 +13,8 @@ export function newImpToWake(game: StorytellerLobbyRecord, actor: STPlayerRecord
   if (game.phase !== "night" || !actor?.participantId) return null;
   const impDeaths = game.lifeEventWindow.events.filter((event) => event.actualRoleAtEvent === "imp" &&
     (event.kind === "death" || (event.kind === "execution" && event.outcome === "died")));
-  const livingImps = Object.values(game.players).filter((p) => !p.isEmpty && !!p.participantId && p.alive && !p.isTraveler && p.actualRole === "imp");
-  if (!actor.alive) {
+  const livingImps = Object.values(game.players).filter((p) => !p.isEmpty && !!p.participantId && isTrulyAlive(p) && !p.isTraveler && p.actualRole === "imp");
+  if (!isTrulyAlive(actor)) {
     // The Imp killed themselves tonight: their step is done and another Imp now lives.
     if (!stepDone || !impDeaths.some((event) => event.moment.phase === "night" && event.subject.participantId === actor.participantId)) return null;
     return livingImps.find((p) => p.participantId !== actor.participantId) ?? null;

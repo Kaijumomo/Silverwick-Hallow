@@ -138,7 +138,7 @@ export function captureVortoxNoExecution(before: StorytellerLobbyRecord, after: 
   let doubtful: STPlayerRecord | undefined;
   for (const player of participants(before)) {
     const role = environment.registry.get(player.actualRole);
-    if (player.actualRole !== "vortox" || !role || !isCanonicalRole(role) || !player.alive || !sameSource(player, after.players[player.id])) continue;
+    if (player.actualRole !== "vortox" || !role || !isCanonicalRole(role) || !isTrulyAlive(player) || !sameSource(player, after.players[player.id])) continue;
     const functioning = query.abilityFunctions(bindingOf(player));
     if (!functioning.known) doubtful ??= player;
     else if (functioning.value) { working = player; break; }

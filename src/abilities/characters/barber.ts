@@ -55,7 +55,7 @@ const bindingOf = (p: STPlayerRecord): ParticipantBinding => ({ playerId: p.id, 
 export function haircutsTonight(query: RulesQuery, barber: ParticipantBinding, descriptor: Pick<AbilityDescriptor, "nightTrigger" | "roleId"> = BARBER): boolean {
   const player = query.participant(barber);
   const moment = query.moment();
-  if (!player || player.alive || !moment || player.actualRole !== descriptor.roleId) return false;
+  if (!player || isTrulyAlive(player) || !moment || player.actualRole !== descriptor.roleId) return false;
   const role = query.roleOf(player.actualRole);
   if (!role || !isCanonicalRole(role)) return false;
   if (moment.phase === "night") return nightTriggerStatus(descriptor, barber, query).kind === "triggered";
@@ -143,7 +143,7 @@ export const BARBER: AbilityDescriptor = {
     const barberAt = canonicalOrder("barber", false) ?? 0;
     for (const [player, role] of [[a, roleB], [b, roleA]] as const) {
       const stepKey = participantStepKey(player.participantId!, role.id);
-      if (player.alive && firstNightOnly(role)) operations.push({ domain: "nightStep", day: query.game.day, stepKey, status: "pending" });
+      if (isTrulyAlive(player) && firstNightOnly(role)) operations.push({ domain: "nightStep", day: query.game.day, stepKey, status: "pending" });
       else if ((canonicalOrder(role.id, false) ?? Infinity) < barberAt) operations.push({ domain: "nightStep", day: query.game.day, stepKey, status: "skipped" });
     }
     return outcome(operations);

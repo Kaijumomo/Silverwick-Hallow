@@ -4,6 +4,7 @@ import type { RulesQuery } from "@/stores/rulesQuery";
 import { isDeathEvent, mayBeDeathAs } from "@/stores/lifeEvents";
 import { KLUTZ_CHOICE_RULING, KLUTZ_EVIL_TEAM_LOST, KLUTZ_GOOD_TEAM_LOST } from "@/stores/gameRuleFactRegistry";
 import { firstParticipant, lifeOperation, outcome } from "./shared";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * Klutz -- GUIDED Day choice (SV-1c, Sects & Violets). https://wiki.bloodontheclocktower.com/Klutz (saved revision 1758)
@@ -66,7 +67,7 @@ export const KLUTZ: AbilityDescriptor = {
     const me = context.actor.binding;
     const actor = query.participant(me);
     if (!actor) return { kind: "illegal", message: "The Klutz's seat changed." };
-    if (actor.alive || !klutzLearnedDeath(query, me)) return { kind: "notApplicable", message: "The Klutz chooses on the Day they learn they died." };
+    if (isTrulyAlive(actor) || !klutzLearnedDeath(query, me)) return { kind: "notApplicable", message: "The Klutz chooses on the Day they learn they died." };
     const target = firstParticipant(context.inputs, KLUTZ_TARGET);
     if (!query.participant(target)?.alive) return { kind: "illegal", message: "The Klutz chooses a player who is alive." };
     const use = lifeOperation([{ kind: "useAbility", target: me }]);

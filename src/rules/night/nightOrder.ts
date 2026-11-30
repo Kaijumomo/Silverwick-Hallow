@@ -183,7 +183,7 @@ export function computeNightOrder(
     // SV-1d (https://wiki.bloodontheclocktower.com/Barber): a living player the Barber's swap made a character whose ability works only on
     // the first night learns "at that point" (Glossary). The swap marks that step for tonight; it is listed right after the Barber's step
     // with its first-night instruction, and answered by hand.
-    const swappedIn = !isFirstNight && !reborn && canonical && !!roleDef.firstNight && !roleDef.otherNight && player.alive &&
+    const swappedIn = !isFirstNight && !reborn && canonical && !!roleDef.firstNight && !roleDef.otherNight && isTrulyAlive(player) &&
       !FIRST_NIGHT_ADMIN.has(roleId) && context.day !== undefined && !!context.nightProgress?.[`${context.day}:${participantStepKey(player.participantId, roleId)}`];
     // SV-4c (https://wiki.bloodontheclocktower.com/Evil_Twin): the Twins are introduced on the first night. On a later night the row returns only
     // when the pair needs it again: it broke (both the same alignment, a Pit-Hag-made Evil Twin with no Good Twin chosen) or was re-chosen
