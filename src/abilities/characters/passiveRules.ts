@@ -413,4 +413,6 @@ export const REVIEWED_INTERACTION_ROLES: ReadonlySet<string> = new Set([
   "gossip",
   // BM-3c: the Grandmother's first-night reveal and its GRANDCHILD fact; the linked death is the shared Demon rider (BM-3d), run through the death gate.
   "grandmother",
+  // BM-4a: the Courtier's DRUNK is one sourced drunk Effect (days: 3, whileSourceFunctions) read through the shared impairment query.
+  "courtier",
 ]);

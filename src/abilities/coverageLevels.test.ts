@@ -63,7 +63,8 @@ describe("coverage level and evidence (Stage 5A-1)", () => {
     // BM-3a moved the Tinker from partial to guided (a procedure: the Storyteller's tap on its seat through the shared death gate).
     // BM-3b moved the Gossip from partial to guided (a wake: reads the Storyteller's True fact from the Day row, one death through the shared gate).
     // BM-3c moved the Grandmother from partial to guided (a first-night wake: the Grandchild chosen on the Prepare row, shown through the reveal).
-    expect(coverageSummary(manifest).byLevel).toEqual({ guided: 47, reviewed: 22, partial: 53, generic: 59 });
+    // BM-4a moved the Courtier from generic to guided (a wake until used: any character of the script, one sourced drunk Effect, 3 nights and 3 days).
+    expect(coverageSummary(manifest).byLevel).toEqual({ guided: 48, reviewed: 22, partial: 53, generic: 58 });
   });
 
   it("level follows the facts the gates read", () => {

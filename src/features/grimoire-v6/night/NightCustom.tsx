@@ -1,5 +1,6 @@
 import { BarberNightAction } from "@/features/nightOrder/BarberNightAction";
 import { PhilosopherNightAction } from "./PhilosopherNightAction";
+import { CourtierNightAction } from "./CourtierNightAction";
 import { DreamerNightAction } from "./DreamerNightAction";
 import { CerenovusResult } from "./CerenovusResult";
 import { PitHagResult } from "./PitHagResult";
@@ -220,6 +221,9 @@ export function renderNightCustom(engine: NightEngine, ctx: V6Ctx, information: 
           visible={engine.visible} onResolved={engine.finish} onManual={engine.requireManual} />);
       } else if (engine.philosopherTurn && engine.ability?.kind === "guided") {
         rows.push(<PhilosopherNightAction key={current.stepKey} game={game} script={script} step={current} ability={engine.ability}
+          visible={engine.visible} resolved={done} onResolved={engine.finish} onManual={engine.requireManual} />);
+      } else if (engine.courtierTurn && engine.ability?.kind === "guided") {
+        rows.push(<CourtierNightAction key={current.stepKey} game={game} script={script} step={current} ability={engine.ability}
           visible={engine.visible} resolved={done} onResolved={engine.finish} onManual={engine.requireManual} />);
       } else if (engine.dreamerTurn && engine.ability?.kind === "guided") {
         rows.push(<DreamerNightAction key={current.stepKey} game={game} script={script} step={current}
