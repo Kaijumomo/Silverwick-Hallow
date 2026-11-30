@@ -372,7 +372,10 @@ export function placeReminder(playerId: PlayerId, participantId: string | undefi
   // SV-2c (PO decision 2026-11-21): a token that records a rule (the Fang Gu's ONCE) records it in the same commit.
   const fact = ruleFactForReminder(entry.role.id, entry.label);
   const result = fact
-    ? ctx.current.resolveRuleReminder({ notation: place, facts: { intents: [{ kind: "apply", type: fact }] } }, captureVotingContext())
+    ? ctx.current.resolveRuleReminder({ notation: place, facts: { intents: [
+      // A fact that expires (the Minstrel's) is renewed by a second token: the earlier record goes, and the new one runs to a new boundary.
+      ...(fact === MINSTREL_EVERYONE_DRUNK && gameRuleFactActive(ctx.game, fact) ? [{ kind: "remove" as const, type: fact }] : []),
+      { kind: "apply", type: fact }] } }, captureVotingContext())
     : ctx.current.resolveReminders(place, captureVotingContext());
   return result.ok ? { ok: true } : { ok: false, message: result.message };
 }

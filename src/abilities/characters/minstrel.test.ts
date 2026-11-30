@@ -8,7 +8,7 @@ import { gameRuleFactActive, storedGameRuleFact } from "@/stores/gameRuleFacts";
 import { minstrelQuestion } from "@/stores/minstrelDrunk";
 import { ruleFactForReminder } from "@/stores/reminderRuleFacts";
 import { interactionCoverageEligibility } from "@/abilities/automationEligibility";
-import { playerMarks } from "@/features/grimoire-v6/board/marks";
+import { placeReminder, playerMarks } from "@/features/grimoire-v6/board/marks";
 import type { StorytellerLobbyRecord } from "@/stores/types";
 
 // p0 minstrel, p1 poisoner (Minion), p2 imp, p3 chef, p4 saint, p5 recluse, p6 monk, p7 baron (a second Minion)
@@ -233,5 +233,56 @@ describe("Minstrel -- by hand and corrections", () => {
 describe("Minstrel -- coverage", () => {
   it("a game with a Minstrel stays covered by the reviewed list", () => {
     expect(interactionCoverageEligibility(proofQuery(day()))).toEqual({ kind: "automated" });
+  });
+  it("retracting a RENEWING execution puts the earlier trigger back as it was, while that one still stands", () => {
+    openInStore(day());
+    execute("p1");
+    const first = fact()!;
+    advance(); advance();
+    expect(execute("p7").ok).toBe(true);
+    expect(fact()).toMatchObject({ recordedAt: { day: 3 }, expiresAt: { phase: "night", day: 5 } });
+    const event = game().lifeEventWindow.events.at(-1)!;
+    expect(store.getState().resolveLife({ intents: [{ kind: "retractEvent", eventId: event.id }] }).ok).toBe(true);
+    expect(fact()).toEqual(first);
+    expect(works("p3")).toEqual({ known: true, value: false });
+    // and it still ends at the first boundary
+    advance(); expect(game()).toMatchObject({ phase: "night", day: 4 });
+    expect(fact()).toBeUndefined();
+  });
+
+  it("after the earlier fact has expired, retracting the next execution leaves nothing behind", () => {
+    openInStore(day());
+    execute("p1"); advance(); advance(); advance(); advance();
+    expect(game()).toMatchObject({ phase: "day", day: 4 });
+    expect(fact()).toBeUndefined();
+    expect(execute("p7").ok).toBe(true);
+    expect(fact()).toBeDefined();
+    const event = game().lifeEventWindow.events.at(-1)!;
+    expect(store.getState().resolveLife({ intents: [{ kind: "retractEvent", eventId: event.id }] }).ok).toBe(true);
+    expect(fact()).toBeUndefined();
+  });
+
+  it("a second EVERYONE IS DRUNK token placed by hand renews the fact; its expiry runs from the new Day", () => {
+    openInStore(day());
+    execute("p1"); advance(); advance();
+    expect(fact()).toMatchObject({ expiresAt: { phase: "night", day: 4 } });
+    const minstrel = game().players.p0!;
+    const entry = { role: proofRegistry.get("minstrel")!, label: "Everyone Is Drunk" };
+    expect(placeReminder("p0", minstrel.participantId, entry)).toEqual({ ok: true });
+    expect(fact()).toMatchObject({ recordedAt: { phase: "day", day: 3 }, expiresAt: { phase: "night", day: 5 } });
+    expect(game().gameRuleFacts.filter((f) => f.type === MINSTREL_EVERYONE_DRUNK)).toHaveLength(1);
+  });
+
+  it("a hand-placed token leaves the board when its fact expires, in the same step", () => {
+    openInStore(day());
+    const entry = { role: proofRegistry.get("minstrel")!, label: "Everyone Is Drunk" };
+    expect(placeReminder("p0", game().players.p0!.participantId, entry)).toEqual({ ok: true });
+    expect(game().players.p0!.reminders).toHaveLength(1);
+    advance(); advance(); expect(game().players.p0!.reminders).toHaveLength(1);
+    advance();
+    expect(fact()).toBeUndefined();
+    expect(game().players.p0!.reminders).toHaveLength(0);
+    store.getState().undo();
+    expect(game().players.p0!.reminders).toHaveLength(1);
   });
 });

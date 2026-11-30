@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { ruleFactForReminder } from "./reminderRuleFacts";
 import { persist, createJSONStorage, type PersistStorage } from "zustand/middleware";
 import { BUILTIN_SCRIPTS, BUILTIN_SCRIPT_IDS } from "@/data/scripts";
 import { FABLED } from "@/data/fabled";
@@ -3435,6 +3436,23 @@ export const useStorytellerStore = create<StorytellerStore>()(
         if (phase === "day") advanced.voting = { ...currentVotingState(advanced), coverage: "known" };
         const withEffects = expired ? applyEffectPlan(advanced, expired) : advanced;
         let finalGame = expiredFacts ? applyGameRuleFactPlan(withEffects, expiredFacts) : withEffects;
+        // BM-4b: a hand-placed token that records a rule with an expiry (the Minstrel's EVERYONE IS DRUNK) leaves the board with its fact, in the
+        // same replacement; otherwise it would stay drawn after the drunkenness had ended.
+        if (expiredFacts) {
+          const ended = new Set((game.gameRuleFacts ?? []).filter((fact) => !expiredFacts.facts.includes(fact)).map((fact) => fact.type));
+          const intents = Object.values(finalGame.players).flatMap((player) => {
+            const target = player.isEmpty ? null : currentBinding(finalGame, player.id);
+            if (!target) return [];
+            return player.reminders.filter((reminder) => {
+              const type = ruleFactForReminder(reminder.sourceCharacter, reminder.label);
+              return !!type && ended.has(type);
+            }).map((reminder) => ({ kind: "remove" as const, target, reminderId: reminder.id }));
+          });
+          if (intents.length) {
+            const removed = planReminderTransaction(finalGame, { intents });
+            if (removed.ok && removed.changed) finalGame = applyReminderPlan(finalGame, removed.plan);
+          }
+        }
         const registry = registryForGame(state, game);
         if (registry) {
           const environment = { registry, script: selectScriptById(state, game.scriptId) ?? null };

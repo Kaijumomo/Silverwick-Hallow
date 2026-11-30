@@ -3,8 +3,9 @@ import { isTrulyAlive } from "./lifeState";
 import { bindingOf, createRulesQuery, type RulesQueryEnvironment } from "./rulesQuery";
 import { applyGameRuleFactPlan, planCapturedMinstrelFact, planGameRuleFactTransaction, gameRuleFactActive } from "./gameRuleFacts";
 import { MINSTREL_EVERYONE_DRUNK, MINSTREL_NOT_TRIGGERED } from "./gameRuleFactRegistry";
-import { lifeEventCoverageAt } from "./lifeEvents";
-import type { STPlayerRecord, StorytellerLobbyRecord } from "./types";
+import { lifeEventCoverageAt, currentLiveMoment, momentOrdinal } from "./lifeEvents";
+import { cloneOwned, historyId } from "./history";
+import type { GameRuleFactHistoryRecord, GameRuleFactRecord, STPlayerRecord, StorytellerLobbyRecord } from "./types";
 
 /**
  * BM-4b: the Minstrel (https://wiki.bloodontheclocktower.com/Minstrel, snapshot 2026-11-11).
@@ -90,18 +91,41 @@ export function captureMinstrelDrunk(before: StorytellerLobbyRecord, after: Stor
  */
 export function reconcileMinstrelDrunk(game: StorytellerLobbyRecord): MinstrelCaptureResult {
   if (game.phase !== "day" && game.phase !== "night") return accepted(game);
-  const remove = (game.gameRuleFacts ?? []).filter((fact) => {
-    if (fact.type !== MINSTREL_EVERYONE_DRUNK || !fact.resolutionId || fact.recordedAt.phase !== "day") return false;
-    if (lifeEventCoverageAt(game, { phase: "day", day: fact.recordedAt.day }).status !== "covered") return false;
+  const holds = (fact: GameRuleFactRecord): boolean => {
+    if (!fact.resolutionId || fact.recordedAt.phase !== "day") return true;
+    if (lifeEventCoverageAt(game, { phase: "day", day: fact.recordedAt.day }).status !== "covered") return true;
     const event = game.lifeEventWindow.events.find((event) => event.id === fact.resolutionId);
-    if (!event || event.kind !== "execution" || event.outcome !== "died" || event.moment.day !== fact.recordedAt.day) return true;
+    if (!event || event.kind !== "execution" || event.outcome !== "died" || event.moment.day !== fact.recordedAt.day) return false;
     const subject = game.players[event.subject.playerId];
-    return !subject || subject.isEmpty || subject.participantId !== event.subject.participantId || isTrulyAlive(subject);
-  });
-  if (!remove.length) return accepted(game);
-  const result = planGameRuleFactTransaction(game, { intents: remove.map((fact) => ({ kind: "remove" as const, type: fact.type })), correction: true });
+    return !!subject && !subject.isEmpty && subject.participantId === event.subject.participantId && !isTrulyAlive(subject);
+  };
+  const stale = (game.gameRuleFacts ?? []).filter((fact) => fact.type === MINSTREL_EVERYONE_DRUNK && !holds(fact));
+  if (!stale.length) return accepted(game);
+  const result = planGameRuleFactTransaction(game, { intents: stale.map((fact) => ({ kind: "remove" as const, type: fact.type })), correction: true });
   if (!result.ok) return { ok: false, message: result.message };
-  return accepted(result.changed ? applyGameRuleFactPlan(game, result.plan) : game);
+  if (!result.changed) return accepted(game);
+  // A renewal replaced an earlier fact (its removal is in History under the renewing execution's id). When the renewing execution is taken
+  // back, the earlier trigger still stands if its own execution does and its boundary has not passed: it is put back as it was.
+  const now = currentLiveMoment(game);
+  const restored: GameRuleFactRecord[] = [];
+  for (const fact of stale) {
+    let id = fact.resolutionId;
+    for (let hops = 0; id && hops < 8; hops += 1) {
+      const earlier = game.history.find((record): record is GameRuleFactHistoryRecord => record.category === "gameRuleFact"
+        && record.ruleFactType === MINSTREL_EVERYONE_DRUNK && record.ruleFactOperation === "remove" && !record.correction && record.resolutionId === id);
+      const item = earlier?.change.item;
+      if (!item) break;
+      if (item.expiresAt && now && momentOrdinal(item.expiresAt) <= momentOrdinal(now)) break;
+      if (holds(item)) { restored.push(item); break; }
+      id = item.resolutionId;
+    }
+  }
+  if (!restored.length || !now) return accepted(applyGameRuleFactPlan(game, result.plan));
+  const history: GameRuleFactHistoryRecord[] = restored.map((item) => cloneOwned({
+    id: historyId(), category: "gameRuleFact" as const, moment: { ...now }, ruleFactType: item.type, ruleFactOperation: "apply" as const,
+    change: { kind: "added" as const, item }, correction: true as const,
+  }));
+  return accepted(applyGameRuleFactPlan(game, { facts: [...result.plan.facts, ...restored], history: [...result.plan.history, ...history] }));
 }
 
 /**
