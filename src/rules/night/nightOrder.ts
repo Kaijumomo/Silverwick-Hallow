@@ -60,7 +60,7 @@ type GlobalStep = Extract<NightStep, { kind: "global" }>;
 // These are procedures performed ABOUT a character, not wakes of that player.
 const FIRST_NIGHT_ADMIN = new Set(["king", "marionette", "snitch", "magician", "poppygrower"]);
 const DEATH_CHECKS = new Set(["ravenkeeper", "sage", "barber", "sweetheart", "moonchild",
-  "grandmother", "banshee", "choirboy", "godfather", "gossip", "hatter", "plaguedoctor", "farmer"]);
+  "grandmother", "banshee", "choirboy", "godfather", "hatter", "plaguedoctor", "farmer"]);
 const COMPLEX_ABILITIES = new Set(["alchemist", "cannibal", "amnesiac", "boffin", "apprentice"]);
 /** SV-3a: a once-per-game wake that stops waking once used (the Philosopher wakes "each night" until they choose; SV-5b the Seamstress,
  * whose page says "remove their night token from the night sheet"). The night it is used, its row stays (done). */

@@ -61,7 +61,8 @@ describe("coverage level and evidence (Stage 5A-1)", () => {
     // BM-2a moved the Zombuul from partial to reviewed (a life-rules row: the hidden extra life; on the ending list).
     // BM-2b moved the Zombuul from reviewed to guided (a wake: no wake after a Day death, the Demon kill).
     // BM-3a moved the Tinker from partial to guided (a procedure: the Storyteller's tap on its seat through the shared death gate).
-    expect(coverageSummary(manifest).byLevel).toEqual({ guided: 45, reviewed: 22, partial: 55, generic: 59 });
+    // BM-3b moved the Gossip from partial to guided (a wake: reads the Storyteller's True fact from the Day row, one death through the shared gate).
+    expect(coverageSummary(manifest).byLevel).toEqual({ guided: 46, reviewed: 22, partial: 54, generic: 59 });
   });
 
   it("level follows the facts the gates read", () => {

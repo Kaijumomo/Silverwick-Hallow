@@ -77,6 +77,11 @@ export const MASTERMIND_FINAL_DAY = "mastermindFinalDay";
 export const MASTERMIND_FINAL_DAY_RULING = "mastermindFinalDayRuling";
 export const MASTERMIND_FINAL_DAY_TYPES = [MASTERMIND_FINAL_DAY, MASTERMIND_FINAL_DAY_RULING] as const;
 export const isMastermindFinalDayType = (type: string): boolean => (MASTERMIND_FINAL_DAY_TYPES as readonly string[]).includes(type);
+/** BM-3b: the Gossip's public statement of the Day (https://wiki.bloodontheclocktower.com/Gossip), the Storyteller's own call, recorded with the
+ * Gossip as its source and kept through that Night. TRUE is what tonight's wake reads (PO ruling 2026-11-12 02:29Z: a game-rule fact, no disc);
+ * FALSE exists only so the Day row shows its done pill and stops asking: no Gossip death follows from it. Both end on entering the next Day. */
+export const GOSSIP_TRUE_STATEMENT = "gossipTrueStatement";
+export const GOSSIP_FALSE_STATEMENT = "gossipFalseStatement";
 export const VICTORY_EVIDENCE_TYPES = [SAINT_EXECUTION_GOOD_TEAM_LOST, SAINT_EXECUTION_EVIL_TEAM_LOST, SAINT_EXECUTION_GOOD_TEAM_NOT_QUALIFIED, SAINT_EXECUTION_EVIL_TEAM_NOT_QUALIFIED, MAYOR_DAY_END_GOOD_TEAM_WON, MAYOR_DAY_END_EVIL_TEAM_WON, RESOLVED_DEMON_DEATH_NO_SUCCESSOR] as const;
 export const isVictoryEvidenceType = (type: string): boolean => (VICTORY_EVIDENCE_TYPES as readonly string[]).includes(type);
 /** SV-5p: the Demons whose death the resolved-death proof covers. The Imp on Day and Night (its night self-pass is checked); the four
@@ -140,6 +145,16 @@ export const GAME_RULE_FACT_REGISTRY: ReadonlyMap<GameRuleFactType, GameRuleFact
     description: "A Fang Gu has taken an Outsider's place; it cannot happen again this game.",
     // Night: the jump. Day too (SV-2c): the Storyteller may place the ONCE token by hand at any time, and it records this fact.
     applicablePhases: ["night", "day"], expiry: "none",
+  }],
+  [GOSSIP_TRUE_STATEMENT, {
+    type: GOSSIP_TRUE_STATEMENT, label: "The Gossip's statement was true",
+    description: "The Gossip made a true public statement today: if the Gossip is sober and healthy tonight, a player dies. It ends when the next Day begins.",
+    applicablePhases: ["day"], expiry: "nextDay",
+  }],
+  [GOSSIP_FALSE_STATEMENT, {
+    type: GOSSIP_FALSE_STATEMENT, label: "The Gossip's statement was false",
+    description: "The Gossip made a false public statement today: nobody dies from it tonight. It ends when the next Day begins.",
+    applicablePhases: ["day"], expiry: "nextDay",
   }],
   ...VORTOX_DAY_END_TYPES.map(type => [type, {
     type, label: type === VORTOX_WORKING_AT_DUSK ? "A Vortox was alive, sober and healthy at dusk" : "A Vortox at dusk: your ruling",

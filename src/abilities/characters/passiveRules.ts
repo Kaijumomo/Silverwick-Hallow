@@ -409,4 +409,6 @@ export const REVIEWED_INTERACTION_ROLES: ReadonlySet<string> = new Set([
   "zombuul",
   // BM-3a: the Tinker's death is the Storyteller's own tap on its seat, run through the shared death gate (cause "any"); no night row, no other effect.
   "tinker",
+  // BM-3b: the Gossip's statement is a game-rule fact the Storyteller records; its death goes through the shared death gate (cause "any").
+  "gossip",
 ]);
