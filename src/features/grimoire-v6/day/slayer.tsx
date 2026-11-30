@@ -43,12 +43,13 @@ const seated = (game: V6Ctx["game"]) => game.seatOrder.map((id) => game.players[
 export function slayerHolder(ctx: V6Ctx): STPlayerRecord | null {
   // A Drunk or Marionette who believes they are the Slayer is the Slayer for the table: their shot is recorded (and spent) too.
   const all = seated(ctx.game).filter((p) => p.actualRole === "slayer" || (wakeIdentity(p, ctx.registry)?.simulated && p.shownRole === "slayer"));
-  return all.find((p) => isTrulyAlive(p)) ?? all[0] ?? null;
+  // Mechanical life (a hidden life counts), except in Privacy Mode: then the row shows exactly what the table sees.
+  return all.find((p) => (ctx.privacy ? p.alive : isTrulyAlive(p))) ?? all[0] ?? null;
 }
 
-function slayerStatus(holder: STPlayerRecord | null): { status: string; color: string; unused: boolean } {
+function slayerStatus(holder: STPlayerRecord | null, privacy: boolean): { status: string; color: string; unused: boolean } {
   if (!holder) return { status: "Not in play", color: "rgba(222,216,204,.5)", unused: false };
-  if (!isTrulyAlive(holder)) return { status: "Dead", color: "rgba(222,216,204,.5)", unused: false };
+  if (!(privacy ? holder.alive : isTrulyAlive(holder))) return { status: "Dead", color: "rgba(222,216,204,.5)", unused: false };
   if (holder.abilityUsed) return { status: "Used", color: "rgba(222,216,204,.5)", unused: false };
   if (hasEffect(holder, "poisoned")) return { status: "Poisoned", color: "#e7a35b", unused: false };
   if (hasEffect(holder, "drunk") || holder.actualRole === "drunk") return { status: "Drunk", color: "#e7a35b", unused: false };
@@ -190,7 +191,7 @@ export function buildSlayer(ctx: V6Ctx): Record<string, unknown> {
   const holder = slayerHolder(ctx);
   const shown = slayerRowShown(ctx, holder);
   if (!shown) return { shown: false, open: false };
-  const { status, color, unused } = slayerStatus(holder);
+  const { status, color, unused } = slayerStatus(holder, ctx.privacy);
   const slayerDef = registry.get("slayer");
   const imgOf = (id?: string) => iconUrlFor(id ? registry.get(id) ?? id : "slayer");
   const base = {

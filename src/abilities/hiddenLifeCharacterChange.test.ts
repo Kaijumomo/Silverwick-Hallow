@@ -2,7 +2,7 @@
 // Barber changes his character (PO ruling 2026-11-12: the hidden life belongs to the PLAYER). The new character's own ability then asks
 // whether the holder is truly alive (`isTrulyAlive`), never the table's stored life. Counts, votes and public choices keep the table's life.
 import { describe, expect, it } from "vitest";
-import { bind, patchPlayer, pick, plan, planned, proofEnv, proofGame, proofQuery, proofRegistry, proofScript, request } from "@/test/proofFixtures";
+import { bind, patchPlayer, pick, plan, planned, proofGame, proofQuery, proofRegistry, proofScript, request } from "@/test/proofFixtures";
 import { applyLifePlan, planLifeTransaction } from "@/stores/lifeResolution";
 import { HIDDEN_LIFE, hasHiddenLife, isTrulyAlive } from "@/stores/lifeState";
 import { projectLobbyToPublic, projectLobbyToSelfEnvelopeMap } from "@/stores/projections";
@@ -10,8 +10,10 @@ import { mayorBounceApplies, townsfolkInformationFalse } from "./characters/pass
 import { regurgitable } from "./characters/shabaloth";
 import { BARBER_PLAYERS, haircutsTonight } from "./characters/barber";
 import { participantStepKey } from "@/stores/nightProgress";
-import type { RoleId } from "@/rules/types";
-import type { STPlayerRecord, StorytellerLobbyRecord } from "@/stores/types";
+import { bureaucratActionEligibility, virginNominationOutcome } from "@/stores/voting";
+import { computeNightOrder } from "@/rules/night/nightOrder";
+import { StorytellerGamePersistedSchema } from "@/stores/schemas";
+import type { RoleId, STPlayerRecord, StorytellerLobbyRecord } from "@/stores/types";
 
 const env = { registry: proofRegistry, script: proofScript };
 const lifeRun = (g: StorytellerLobbyRecord, intents: Parameters<typeof planLifeTransaction>[1]["intents"]) => {
@@ -143,4 +145,30 @@ describe("a hidden-life player after a character change is mechanically alive", 
     }
   });
 });
-void proofEnv;
+
+describe("the same selector reaches every character whose ability needs its holder alive", () => {
+  const others: RoleId[] = ["imp", "chef", "empath", "monk", "saint"];
+  it("Virgin: a Virgin who lives on is still a Virgin the first time he is nominated; a really dead one is not", () => {
+    const g = hiddenAs("virgin", others);
+    expect(virginNominationOutcome(g, bind(g, "p2"), bind(g, "p0"), env).kind).toBe("trigger");
+    const dead = reallyDeadAs("virgin", others);
+    expect(virginNominationOutcome(dead, bind(dead, "p2"), bind(dead, "p0"), env).kind).toBe("manual");
+  });
+  it("Bureaucrat: eligibility follows mechanical life", () => {
+    const g = hiddenAs("bureaucrat", others, "night");
+    expect(bureaucratActionEligibility(g, bind(g, "p0"), env).known).toBe(true);
+    const dead = reallyDeadAs("bureaucrat", others, "night");
+    expect(bureaucratActionEligibility(dead, bind(dead, "p0"), env).known).toBe(false);
+  });
+  it("the Night order: a Lunatic who lives on is woken, a really dead one is not", () => {
+    const rows = (g: StorytellerLobbyRecord) => computeNightOrder(g.players, g.seatOrder, proofScript, false, g).flatMap((step) => step.kind === "player" && step.playerId === "p0" ? [step.effectiveRoleId] : []);
+    expect(rows(hiddenAs("poisoner", others, "night"))).toContain("poisoner");
+    expect(rows(reallyDeadAs("poisoner", others, "night"))).not.toContain("poisoner");
+  });
+  it("a reloaded game keeps the hidden life and the new character together", () => {
+    const g = hiddenAs("slayer", others);
+    const parsed = StorytellerGamePersistedSchema.parse(JSON.parse(JSON.stringify(g)));
+    expect(parsed.players.p0).toMatchObject({ actualRole: "slayer", alive: false });
+    expect(isTrulyAlive(parsed.players.p0 as never)).toBe(true);
+  });
+});

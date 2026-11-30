@@ -1,4 +1,4 @@
-import { lifeStatusOf, hasVoteAvailable } from "@/stores/lifeState";
+import { lifeStatusOf, hasVoteAvailable, isTrulyAlive } from "@/stores/lifeState";
 import { isInitialRevealComplete } from "@/stores/identity";
 import { iconUrlFor } from "@/data/iconUrl";
 import { isCanonicalRole } from "@/data/canonical";
@@ -89,7 +89,7 @@ export function setupPayload(game: StorytellerLobbyRecord, script: Script, view:
   // Setup display describes current character holders, not tonight's living
   // wake recipients. Death does not remove a teammate's character identity.
   const team = (type: "minion" | "demon") => players.filter(p => !p.isTraveler && registry.get(p.actualRole)?.type === type).map(p => p.id);
-  const magician = policy.magician ? players.filter(p => p.actualRole === "magician" && p.alive).map(p => p.id) : [];
+  const magician = policy.magician ? players.filter(p => p.actualRole === "magician" && isTrulyAlive(p)).map(p => p.id) : [];
   if (view === "demon") {
     bluffsReady();
     return { kind: "setup", groups: [

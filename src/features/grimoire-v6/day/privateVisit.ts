@@ -6,6 +6,7 @@ import { captureCharacterActionContext, useStorytellerStore } from "@/stores/sto
 import type { STPlayerRecord, StorytellerLobbyRecord } from "@/stores/types";
 import type { V6Ctx } from "../ctx";
 import { flash } from "../v6Store";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * SV-5 part 2a: the private Day visits of the Artist and the Savant (PO build approval 2026-11-23; proposal sections 14.3, 14.4, 27-29).
@@ -37,7 +38,7 @@ const queryOf = (ctx: V6Ctx) => createRulesQuery(ctx.game, { registry: ctx.regis
 /** The one guard both rows share: a seated, living holder of the real character, in the Day, outside Privacy Mode. */
 function visitOpen(ctx: V6Ctx, player: STPlayerRecord | undefined, roleId: "artist" | "savant"): player is STPlayerRecord {
   return ctx.game.phase === "day" && !ctx.privacy && !ctx.ended && !!player && !player.isEmpty && !!player.participantId
-    && player.alive && player.actualRole === roleId;
+    && isTrulyAlive(player) && player.actualRole === roleId;
 }
 
 /** A living Artist whose once-per-game question is still unasked. */

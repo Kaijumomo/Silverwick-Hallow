@@ -46,9 +46,9 @@ export function twinGoodWinBlock(game: StorytellerLobbyRecord, environment: Rule
   if (pair.kind === "none") return null;
   if (pair.kind === "many") return { kind: "unknown", reason: "More than one Evil Twin is in play: the Twins need manual adjudication." };
   // A dead Evil Twin (even one a Vigormortis lets keep its ability) leaves the Twins no longer both alive.
-  if (!pair.evil.alive) return null;
+  if (!isTrulyAlive(pair.evil)) return null;
   if (!pair.valid) return { kind: "unknown", reason: pair.reason };
-  if (!pair.other!.alive) return null;
+  if (!isTrulyAlive(pair.other!)) return null;
   const functions = createRulesQuery(game, environment).abilityFunctions(bindingOf(pair.evil));
   if (!functions.known) return { kind: "unknown", reason: functions.reason };
   return functions.value ? { kind: "blocked", reason: TWINS_BLOCK_GOOD_WIN } : null;
@@ -75,7 +75,7 @@ export function twinAdvisory(game: StorytellerLobbyRecord, environment: RulesQue
       ? "The Good Twin was executed, and holds the Evil Twin character. Your ruling" : null;
   }
   // Dead without a retained ability: nothing left to fire. A Vigormortis-kept Evil Twin still has its ability.
-  if (!evil.alive) { const kept = query.retainsAbility(bindingOf(evil)); if (!kept.known || !kept.value) return null; }
+  if (!isTrulyAlive(evil)) { const kept = query.retainsAbility(bindingOf(evil)); if (!kept.known || !kept.value) return null; }
   const events = executionsAt(game, { phase: "day", day: game.day });
   const executed = (events.status === "known" ? events.events : events.recorded).filter((event) => event.kind === "execution" && event.subject.participantId === good.participantId);
   if (!executed.length) return null;
@@ -155,7 +155,7 @@ export function demonGoneAdvisory(game: StorytellerLobbyRecord, environment: Rul
   const demon = (player: (typeof players)[number]) => environment.registry.get(player.actualRole)?.type === "demon";
   // BM-2: a Zombuul who registers as dead is a living Demon: nothing to advise.
   if (players.some(player => isTrulyAlive(player) && demon(player)) || !players.some(player => !player.alive && demon(player))) return null;
-  const living = (role: string) => players.some(player => player.alive && player.actualRole === role);
+  const living = (role: string) => players.some(player => isTrulyAlive(player) && player.actualRole === role);
   if (living("scarletwoman")) return "The Demon is dead, but a Scarlet Woman is alive. Check before ending the game";
   if (living("mastermind")) return "The Demon is dead, but the Mastermind is alive. Check before ending the game";
   if (twins && twinGoodWinBlock(game, environment)?.kind === "blocked") return `The Demon is dead. ${TWINS_BLOCK_GOOD_WIN}`;

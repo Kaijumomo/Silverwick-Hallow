@@ -3,6 +3,7 @@ import { lifeRuleCreditedRoles, lifeRuleHidesLife, lifeRuleOf, livesOnAfterDeath
 import { canonicalRoles, isCanonicalRole } from "@/data/canonical";
 import { bindingOf, createRulesQuery, type RulesQueryEnvironment } from "./rulesQuery";
 import type { PlayerId, STPlayerRecord, StorytellerLobbyRecord } from "./types";
+import { isTrulyAlive } from "./lifeState";
 
 /**
  * LS-1: what the shared death gate says about an EXECUTION of one player. Advice for the Storyteller, never a decision: the
@@ -40,7 +41,7 @@ export function executionAdvice(game: StorytellerLobbyRecord, playerId: PlayerId
   if (!outcome.known || outcome.value.kind !== "survives") return null;
   // A rival whose ability is known not to work (a drunk or poisoned Pacifist) saves nobody, so it is no rival: the Fool's own ability did it.
   const rivals = credited.filter(id => Object.values(game.players).some(p => {
-    if (p.isEmpty || !p.alive || p.actualRole !== id || !p.participantId) return false;
+    if (p.isEmpty || !isTrulyAlive(p) || p.actualRole !== id || !p.participantId) return false;
     const works = query.abilityFunctions({ playerId: p.id, participantId: p.participantId });
     return !works.known || works.value;
   }));
@@ -79,7 +80,7 @@ export function executionDeathKnown(game: StorytellerLobbyRecord, playerId: Play
 export function executionChoiceNames(players: Readonly<Record<string, STPlayerRecord>>): string[] {
   const names = new Set<string>();
   for (const player of Object.values(players)) {
-    if (player.isEmpty || !player.alive || !player.actualRole) continue;
+    if (player.isEmpty || !isTrulyAlive(player) || !player.actualRole) continue;
     const rule = lifeRuleOf(player.actualRole);
     if (!rule || rule.decision !== "choice" || rule.holder !== "anyGood" || rule.causes !== "execution") continue;
     const role = canonicalRoles([player.actualRole])[0];
@@ -101,7 +102,7 @@ export function executionChoiceFor(game: StorytellerLobbyRecord, playerId: Playe
   const query = createRulesQuery(game, environment);
   const covered = new Set<string>();
   for (const holder of Object.values(game.players)) {
-    if (holder.isEmpty || !holder.alive || !holder.participantId || !holder.actualRole) continue;
+    if (holder.isEmpty || !isTrulyAlive(holder) || !holder.participantId || !holder.actualRole) continue;
     const rule = lifeRuleOf(holder.actualRole);
     if (!rule || rule.decision !== "choice" || rule.holder !== "anyGood" || rule.causes !== "execution") continue;
     const works = query.abilityFunctions(bindingOf(holder));

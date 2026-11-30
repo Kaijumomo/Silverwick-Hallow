@@ -2,6 +2,7 @@ import type { AbilityDescriptor, AbilityEvaluation, AbilityEvaluationContext } f
 import type { AbilityOperation, ParticipantBinding } from "@/stores/abilityResolution";
 import { answerOf, ask, deathAttempt, FOOL_SPEND_MANUAL, lifeOperation, nameOf, nothing, outcome, participantsOf, requireLivingActor, subjectId, type DeathAttemptScope } from "./shared";
 import { grandmotherFollows, grandmotherTokens } from "./grandmotherRider";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * Al-Hadikhia -- GUIDED. docs/ai/PHASE10F_CHARACTER_RULES_MATRIX.md Section 13
@@ -77,7 +78,7 @@ export const AL_HADIKHIA: AbilityDescriptor = {
 
     // The evolving working Life state of THIS resolution (one final commit).
     let query = context.query;
-    const isAlive = (who: ParticipantBinding) => query.participant(who)?.alive === true;
+    const isAlive = (who: ParticipantBinding) => { const player = query.participant(who); return !!player && isTrulyAlive(player); };
     const intents: HypotheticalIntent[] = [];
     const choices: boolean[] = [];
     // SOL-10F-B2: each attempt is scoped to its stage, position and the

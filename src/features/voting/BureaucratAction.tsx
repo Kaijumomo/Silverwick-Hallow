@@ -7,6 +7,7 @@ import { boundParticipant } from "@/stores/rulesQuery";
 import { useTargetPicker } from "@/features/abilities/abilityUi";
 import type { VotingBinding } from "@/stores/votingTypes";
 import type { StorytellerLobbyRecord } from "@/stores/types";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 type Props = {
   source: VotingBinding;
@@ -30,7 +31,7 @@ export function BureaucratAction({ source, target, visible = true, completeStep,
   const live = useRef({ game, visible, privacy });
   live.current = { game, visible, privacy };
   const actor = game ? boundParticipant(game, source) : null;
-  const allowed = !!game && (game.phase === "night" || game.phase === "day") && actor?.actualRole === "bureaucrat" && actor.alive && !privacy && visible;
+  const allowed = !!game && (game.phase === "night" || game.phase === "day") && actor?.actualRole === "bureaucrat" && isTrulyAlive(actor) && !privacy && visible;
   const candidates = game ? game.seatOrder.flatMap(id => {
     const p = game.players[id];
     return p && !p.isEmpty && p.participantId && p.participantId !== source.participantId ? [p] : [];

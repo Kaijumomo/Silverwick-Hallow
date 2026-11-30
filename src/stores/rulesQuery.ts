@@ -525,7 +525,7 @@ export function createRulesQuery(game: StorytellerLobbyRecord, environment: Rule
     if (gate.kind !== "clear") return judgment("A modifier may change registration: the Storyteller decides.");
     const actual = { character: known(player.actualRole), alignment: player.actualAlignment ? known(player.actualAlignment) : unknown<Alignment>("The Actual Alignment is unresolved."), types: known<readonly RoleType[]>([role.type]) };
     const optional = passiveRegistrationOptions(player.actualRole);
-    if (optional && (player.alive || optional.whileDead)) {
+    if (optional && (isTrulyAlive(player) || optional.whileDead)) {
       const functioning = functions(player, new Set());
       if (functioning.known && !functioning.value) return actual;
       const reason = functioning.known ? `The ${role.name} may register falsely: the Storyteller decides.` : functioning.reason;

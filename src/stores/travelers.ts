@@ -4,6 +4,7 @@ import { getTraveler } from "@/data/travelers";
 import { MAX_PLAYERS } from "@/data/setupCounts";
 import { isInitialRevealComplete } from "./identity";
 import type { STPlayerRecord, StorytellerLobbyRecord } from "./types";
+import { isTrulyAlive } from "./lifeState";
 
 export const newTravelerArrival = (): NonNullable<STPlayerRecord["travelerArrival"]> => ({ demonInfoComplete: false, firstNightComplete: false });
 
@@ -58,7 +59,7 @@ export function travelerDemonInformation(p: STPlayerRecord, game: StorytellerLob
   const complex = seated.some(q => !q.actualRole || !registry.get(q.actualRole) ||
     !isCanonicalRole(registry.get(q.actualRole)!) ||
     ["atheist", "legion", "lilmonsta", "poppygrower", "magician", "zombuul"].includes(q.actualRole));
-  const demons = seated.filter(q => !q.isTraveler && q.alive && registry.get(q.actualRole)?.type === "demon");
+  const demons = seated.filter(q => !q.isTraveler && isTrulyAlive(q) && registry.get(q.actualRole)?.type === "demon");
   if (complex || game.fabled.length || game.lorics.length || demons.length !== 1)
     return { check: "Storyteller check: verify the current Demon and any special information rules. Give the permitted information in person; no automatic candidate is available." };
   const demon = demons[0]!;

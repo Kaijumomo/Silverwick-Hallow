@@ -1,6 +1,7 @@
 import { historyId } from "./history";
 import { applyReminderPlan, planReminderTransaction, type ReminderIntent, type ReminderPlan } from "./reminderResolution";
 import type { ParticipantId, ReminderRecord, StorytellerLobbyRecord } from "./types";
+import { isTrulyAlive } from "./lifeState";
 
 /** Leaf ownership/lifecycle bookkeeping. It deliberately imports no ability
  * semantics, RulesQuery or character coordinator: Life and Role use it while
@@ -52,7 +53,7 @@ export function reconcileButlerReminders(game: StorytellerLobbyRecord): Storytel
     const seated = game.players[reminder.sourceParticipant.playerId];
     const source = seated && !seated.isEmpty && seated.participantId === reminder.sourceParticipant.participantId ? seated : undefined;
     const expired = game.phase === "setup" || reminder.createdAt?.phase === "night" && reminder.createdAt.day < game.day;
-    if (expired || !source || !source.alive || source.actualRole !== "butler" || source.packetEpoch !== origin.epoch) {
+    if (expired || !source || !isTrulyAlive(source) || source.actualRole !== "butler" || source.packetEpoch !== origin.epoch) {
       intents.push({ kind: "remove", target: { playerId: player.id, participantId: player.participantId }, reminderId: reminder.id });
     }
   }

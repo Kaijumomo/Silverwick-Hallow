@@ -90,8 +90,8 @@ export function captureSaintQualification(before: StorytellerLobbyRecord, after:
   const event = after.lifeEventWindow.events.find(event => event.id === eventId);
   if (!event || event.kind !== "execution" || event.outcome !== "died" || event.actualRoleAtEvent !== "saint" || event.moment.day !== before.day) return accepted(after);
   const source = before.players[event.subject.playerId];
-  if (!source || source.participantId !== event.subject.participantId || source.actualRole !== "saint" || !source.alive || !sameSource(source, after.players[source.id]) || after.players[source.id]!.alive) return accepted(after);
-  if (participants(before).filter(player => player.actualRole === "saint" && player.alive).length !== 1 || victoryCoverageEligibility(before, environment).kind !== "automated") return accepted(after);
+  if (!source || source.participantId !== event.subject.participantId || source.actualRole !== "saint" || !isTrulyAlive(source) || !sameSource(source, after.players[source.id]) || isTrulyAlive(after.players[source.id]!)) return accepted(after);
+  if (participants(before).filter(player => player.actualRole === "saint" && isTrulyAlive(player)).length !== 1 || victoryCoverageEligibility(before, environment).kind !== "automated") return accepted(after);
   if (ordinaryEndingAlreadyReached(before, environment)) return accepted(after);
   const functioning = createRulesQuery(before, environment).abilityFunctions(bindingOf(source));
   if (!functioning.known || !source.actualAlignment) return accepted(after);
