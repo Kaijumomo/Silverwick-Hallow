@@ -250,7 +250,7 @@ describe("Goon -- the Al-Hadikhia's three picks (made all at once)", () => {
     expect(list[wake]).toMatchObject({ kind: "global", label: "Wake the Goon", recipientIds: ["p1"] });
   });
 
-  it("a good chooser of the same alignment: drunk, no alignment change, no row", () => {
+  it("a Goon already of the chooser's alignment: the Al-Hadikhia is drunk, no alignment change, no row", () => {
     const g = patchPlayer(proofGame(AH), "p1", { actualAlignment: "evil" });
     const next = planned(run(g, ["p2", "p3", "p1"], [true, true, true]));
     expect(goonDrunk(next, "p0")).toHaveLength(1);

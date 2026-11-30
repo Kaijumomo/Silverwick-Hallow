@@ -2,7 +2,7 @@ import type { AbilityOperation, ParticipantBinding } from "@/stores/abilityResol
 import { grandmotherOf } from "@/stores/grandchildPair";
 import type { RulesQuery } from "@/stores/rulesQuery";
 import type { AbilityEvaluationContext, AbilityInputRequirement } from "../semantics";
-import { answerOf, arbitraryNightOwnDeath, deathAttempt, deathOf, nameOf, withLifeTokens, type DeathDecision } from "./shared";
+import { answerOf, deathAttempt, deathOf, nameOf, withLifeTokens, type DeathDecision } from "./shared";
 
 /**
  * Grandmother -- the linked death (BM-3d, Bad Moon Rising). https://wiki.bloodontheclocktower.com/Grandmother
@@ -78,10 +78,7 @@ export function grandmotherFollows(
     if (!ruled.value) return none;
   }
   const scope = { id: `grandmother:${attempt}:${JSON.stringify([victim.participantId, gm.participantId])}`, label: `${name}'s linked death` };
-  // A Pit-Hag made a Demon tonight: every death is the Storyteller's call, and the Storyteller has just ruled that this Demon's attack kills the
-  // Grandchild. The Grandmother's death is the rule's consequence of that ruling, not a second ruling: it needs no new question (only a player the
-  // Pit-Hag's Storyteller protected tonight survives, as on every arbitrary death). Her working ability was settled above.
-  const own = arbitraryNightOwnDeath(after, gm) ?? deathAttempt(context, gm, "any", after, scope);
+  const own = deathAttempt(context, gm, "any", after, scope);
   if (own.kind === "ask") return { kind: "ask", message: own.message, requirement: own.requirement };
   if (own.kind === "survives") return none;
   return { kind: "ok", died: [gm], operations: [{ domain: "life", intents: [deathOf(gm, own)], source: { character: "grandmother", participant: gm } }] };
@@ -90,4 +87,3 @@ export function grandmotherFollows(
 /** The Grandmother's own DEAD token for a Demon that draws no tokens of its own (Shabaloth, Al-Hadikhia): a reminder op to put after its mechanics. */
 export const grandmotherTokens = (context: AbilityEvaluationContext, rider: Extract<GrandmotherRider, { kind: "ok" }>): AbilityOperation[] =>
   withLifeTokens(context, "grandmother", rider.operations).slice(rider.operations.length);
-

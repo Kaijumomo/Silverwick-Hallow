@@ -92,7 +92,7 @@ export function setupPayload(game: StorytellerLobbyRecord, script: Script, view:
   const team = (type: "minion" | "demon") => players.filter(p => !p.isTraveler && registry.get(p.actualRole)?.type === type).map(p => p.id);
   // The Magician confuses the evil team only while their ability works ("the Magician ability has an effect"): the holder's own TRUE life (a
   // registered-dead Magician who lives on still has it; a dead one has not) and sobriety. A Magician whose ability is not known to work is the
-  // Storyteller's check, never a guess: nothing is shown. https://wiki.bloodontheclocktower.com/Magician
+  // Storyteller's check, never a guess: the presentation is refused until they check. https://wiki.bloodontheclocktower.com/Magician
   const rules = policy.magician ? createRulesQuery(game, { registry, script }) : null;
   const magician = rules ? players.filter(p => p.actualRole === "magician" && isTrulyAlive(p)).filter(p => {
     const works = rules.abilityFunctions(bindingOf(p));
