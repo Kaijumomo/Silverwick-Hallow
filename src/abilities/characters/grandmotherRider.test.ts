@@ -175,6 +175,15 @@ describe("Grandmother rider -- the rules", () => {
     expect(plan(g, request(g, "p0", "alhadikhia", inputs))).toMatchObject({ ok: false, code: "unsupported" });
   });
 
+  it("a Sailor Grandchild: sober, they cannot die from the Demon so no link forms; drunk, they die and the Grandmother with them", () => {
+    const sailor = withGrandchild(table("imp", { roles: ["imp", "monk", "grandmother", "sailor", "empath", "saint", "washerwoman"] }));
+    expect(killGrandchild(sailor)).toMatchObject({ ok: true, changed: false });
+    expect(sailor.players[GM]!.alive).toBe(true);
+    const drunk = planned(killGrandchild(impair(sailor, GC, "drunk")));
+    expect(drunk.players[GC]!.alive).toBe(false);
+    expect(drunk.players[GM]!.alive).toBe(false);
+  });
+
   it("an impaired Demon kills nobody, so nothing links", () => {
     expect(killGrandchild(impair(imp(), "p0", "poisoned"))).toMatchObject({ ok: true, changed: false });
   });
