@@ -7,6 +7,7 @@ import { SailorResult } from "./SailorResult";
 import { ExorcistResult } from "./ExorcistResult";
 import { PitHagArbitrary } from "./PitHagArbitrary";
 import { EvilTwinNightAction } from "./EvilTwinNightAction";
+import { GrandmotherNightAction } from "./GrandmotherNightAction";
 import { Fragment, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CANONICAL_ABILITY_SEMANTICS } from "@/abilities/semantics";
 import { AbilityWorkspace } from "@/features/abilities/AbilityWorkspace";
@@ -225,6 +226,8 @@ export function renderNightCustom(engine: NightEngine, ctx: V6Ctx, information: 
           visible={engine.visible} resolved={done} onResolved={engine.finish} onManual={engine.requireManual} />);
       } else if (engine.twinTurn) {
         rows.push(<EvilTwinNightAction key={current.stepKey} game={game} registry={registry} step={current} visible={engine.visible} resolved={done} onResolved={engine.finish} />);
+      } else if (engine.grandmotherTurn) {
+        rows.push(<GrandmotherNightAction key={current.stepKey} game={game} registry={registry} step={current} visible={engine.visible} resolved={done} onResolved={engine.finish} />);
       } else if (!done && !engine.skipReason && (current.effectiveRoleId === "undertaker" || current.effectiveRoleId === "ravenkeeper")) {
         const row = manualReveal(game, script, registry, current);
         if (row) rows.push(<Fragment key="manual-reveal">{row}</Fragment>);

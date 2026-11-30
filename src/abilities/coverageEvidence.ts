@@ -131,10 +131,6 @@ export const PARTIAL_SUPPORT: Readonly<Record<RoleId, readonly Piece[]>> = {
   goon: [
     { path: "src/features/grimoire-v6/day/moonchild.ts", what: "Moonchild's pick of a Goon is treated as an unknown alignment and sent to the Storyteller." },
   ],
-  grandmother: [
-    { path: "src/rules/setup/setupAnalyzer.ts", what: "In the setup analyzer's manual-review list: setup shows a 'Review character setup' check and the Storyteller resolves the special choices by hand." },
-    { path: "src/rules/night/nightOrder.ts", what: "Death-check wake slot: the night list shows this character after a death night with a 'check the death condition' advisory; historical triggers are not tracked." },
-  ],
   hatter: [
     { path: "src/rules/night/nightOrder.ts", what: "Death-check wake slot: the night list shows this character after a death night with a 'check the death condition' advisory; historical triggers are not tracked." },
   ],
@@ -293,6 +289,7 @@ export const TEST_EVIDENCE: Readonly<Record<RoleId, readonly string[]>> = {
   exorcist: ["src/abilities/characters/exorcist.test.ts"],
   pacifist: ["src/abilities/characters/bm1Pacifist.test.ts", "src/abilities/characters/lifeRulesTable.test.ts"],
   zombuul: ["src/abilities/characters/zombuul.test.ts", "src/stores/zombuulLife.test.ts", "src/abilities/characters/lifeRulesGateLs2.test.ts"],
+  grandmother: ["src/abilities/characters/grandmother.test.ts", "src/features/grimoire-v6/night/port/grandmotherUi.v6.test.tsx"],
   gossip: ["src/abilities/characters/gossip.test.ts", "src/features/grimoire-v6/day/gossipDay.test.tsx"],
   tinker: ["src/abilities/characters/tinker.test.ts", "src/features/grimoire-v6/day/tinkerDay.test.tsx"],
   mutant: ["src/abilities/characters/informationCharacterReview.test.ts", "src/features/grimoire-v6/day/madnessExecution.test.tsx", "src/stores/sectsAndVioletsWholeGames.test.ts"],

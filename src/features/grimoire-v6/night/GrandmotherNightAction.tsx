@@ -1,0 +1,55 @@
+import { useRef } from "react";
+import type { RoleRegistry } from "@/data/roleRegistry";
+import { usePrivacyStore } from "@/stores/privacyStore";
+import { captureCharacterActionContext, useStorytellerStore } from "@/stores/storytellerStore";
+import { grandchildLinkOf } from "@/stores/grandchildPair";
+import type { NightStep } from "@/rules/night/nightOrder";
+import type { StorytellerLobbyRecord } from "@/stores/types";
+import { flash } from "../v6Store";
+import { presentCharacter, report } from "../info/actions";
+import { WakeTokensRow } from "./WakeTokensRow";
+
+type Props = {
+  game: StorytellerLobbyRecord; registry: RoleRegistry; step: Extract<NightStep, { kind: "player" }>;
+  visible: boolean; resolved: boolean; onResolved: (game: StorytellerLobbyRecord) => void;
+};
+
+/**
+ * BM-3c: the Grandmother's first-night card (https://wiki.bloodontheclocktower.com/Grandmother), the Evil Twin card's single-token row.
+ * "Wake the Grandmother, show the GRANDCHILD character token and point at the Grandchild." The row names the Grandchild and carries their TRUE
+ * character token; tapping it opens the existing player-safe reveal. PO decision 2 A (2026-11-30): showing the token completes the step in
+ * the same tap (one Undo), so the Completed pill appears at once and there is no Done button. The reveal itself records nothing; only the
+ * step's status is written, as the Night card always does. A deceived Grandmother (a Drunk or Marionette who believes it) has no Grandchild:
+ * the card shows nothing here and the Storyteller shows any good character by hand. Hidden in Privacy Mode, like every Night step.
+ */
+export function GrandmotherNightAction({ game, registry, step, visible, resolved, onResolved }: Props) {
+  const privacy = usePrivacyStore((s) => s.enabled);
+  const live = useRef({ game, visible });
+  live.current = { game, visible };
+  if (!visible || privacy || step.isDeceived) return null;
+  const link = grandchildLinkOf(game.players);
+  if (link.kind === "many") return <div className="gv-choice"><hr className="gv-choice-divider" />
+    <p className="gv-choice-note">More than one Grandmother is in play: show each Grandchild by hand.</p></div>;
+  if (link.kind !== "single" || link.grandmother.participantId !== step.participantId) return null;
+  const nameOf = (name: string | undefined, seat: number) => name || `Seat ${seat + 1}`;
+  if (!link.valid || !link.grandchild) return <div className="gv-choice"><hr className="gv-choice-divider" />
+    <p className="gv-choice-note">{`${link.reason} Mark the Grandchild with the existing effect controls, then show their token.`}</p></div>;
+  const grandchild = link.grandchild;
+  const role = registry.get(grandchild.actualRole ?? "");
+  if (!role) return null;
+  const show = () => {
+    const current = useStorytellerStore.getState().game;
+    if (!live.current.visible || usePrivacyStore.getState().enabled || !current || current !== live.current.game) { flash("The game changed. Tap the token again."); return; }
+    const stale = presentCharacter("Your Grandchild", role.id);
+    if (stale) { report(stale); return; }
+    if (resolved) return;
+    const result = useStorytellerStore.getState().setNightStepStatus(game.day, step.stepKey, "done", captureCharacterActionContext());
+    if (!result.ok) { flash(result.message); return; }
+    onResolved(useStorytellerStore.getState().game!);
+  };
+  const name = nameOf(link.grandmother.name, link.grandmother.seat);
+  return <div className="gv-choice">
+    <hr className="gv-choice-divider" />
+    <WakeTokensRow name={name} first={{ heading: `Grandchild: ${nameOf(grandchild.name, grandchild.seat)}`, role, onOpen: show }} />
+  </div>;
+}

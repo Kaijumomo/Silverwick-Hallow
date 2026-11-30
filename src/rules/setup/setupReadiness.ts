@@ -1,6 +1,7 @@
 import { isInitialRevealComplete } from "@/stores/identity";
 import { redHerringSetup } from "@/rules/setup/redHerringSetup";
 import { twinSetup } from "@/rules/setup/twinSetup";
+import { grandmotherSetup } from "@/rules/setup/grandmotherSetup";
 import { conflictingDrunkDisguise } from "@/rules/setup/revealReadiness";
 import { isPostDeal, type SetupAction, type SetupContext, type SetupFinding } from "@/rules/setup/setupContext";
 
@@ -47,6 +48,10 @@ export function readinessFindings(context: SetupContext): SetupFinding[] {
     const twin = twinSetup(context);
     if (twin.status === "missing" || twin.status === "invalid")
       block("good-twin", twin.message, ["begin"]);
+    // BM-3c: the Grandmother's Grandchild is chosen while preparing the first night, like the Good Twin.
+    const grandchild = grandmotherSetup(context);
+    if (grandchild.status === "missing" || grandchild.status === "invalid")
+      block("grandchild", grandchild.message, ["begin"]);
   }
   return out;
 }
