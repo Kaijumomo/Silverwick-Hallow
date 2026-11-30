@@ -113,6 +113,11 @@ export function goonRider(
   if (!alive.value) return none;
   const works = query.abilityFunctions(goon);
   if (!works.known) return { kind: "unsupported", message: `Whether the Goon's ability works is not known (${works.reason}) -- resolve this choice manually.` };
+  // An ordered attack that reaches the Goon after other picks: those attacks may kill whatever is making the Goon drunk (a Courtier, a Poisoner),
+  // so whether the Goon works at ITS place is not what it is now. That dependency is the Storyteller's to resolve by hand.
+  if (!works.value && index > 0 && ORDERED_ATTACKS.has(request.roleId)) {
+    return { kind: "unsupported", message: "The Goon is drunk or poisoned now, but a pick before it may end that: resolve this choice by hand." };
+  }
   if (!works.value) return none;
   if (goonDrunkTonight(game, goon)) return none;
   if (index > 0 && UNCUTTABLE.has(request.roleId)) {

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { VERIFIED_DESCRIPTORS } from "./index";
 import { GOON_EXCLUDED_CHOICES, goonRider } from "./goon";
-import { bind, proofGame, proofQuery } from "@/test/proofFixtures";
+import { bind, impair, proofGame, proofQuery } from "@/test/proofFixtures";
 import type { AbilityInputs } from "@/abilities/semantics";
 
 const read = (path: string) => readFileSync(path, "utf8");
@@ -42,6 +42,16 @@ describe("Goon rider architecture", () => {
   it("the seams that do not go through the coordinator keep the Goon by hand (the Butler's Master, the Bureaucrat's pick)", () => {
     expect(read("src/stores/butlerSelection.ts")).toMatch(/actualRole === "goon"/);
     expect(read("src/stores/voting.ts")).toMatch(/actualRole === "goon"/);
+  });
+
+  it("a Shabaloth picking someone before a Goon who is drunk now goes by hand: the earlier attack may end what makes it drunk", () => {
+    const game = impair(proofGame(["shabaloth", "courtier", "goon", "imp"]), "p2", "drunk");
+    const descriptor = VERIFIED_DESCRIPTORS.find((d) => d.roleId === "shabaloth")!;
+    const call = (picks: string[]) => goonRider(proofQuery(game), { descriptor, roleId: "shabaloth",
+      inputs: { targets: { kind: "participant", participants: picks.map((id) => bind(game, id)) } }, actor: bind(game, "p0"), path: "nightOrder" });
+    expect(call(["p1", "p2"]).kind).toBe("unsupported");
+    // a drunk Goon named FIRST is simply a Goon that does not work: nothing earlier can change that
+    expect(call(["p2", "p1"]).kind).toBe("none");
   });
 
   it("the Day entry never triggers it", () => {
