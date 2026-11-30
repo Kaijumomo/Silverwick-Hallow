@@ -18,7 +18,7 @@ const TABLE_LIFE_READS: Record<string, { count: number; why: string }> = {
   "abilities/characters/scarletWoman.ts": { count: 2, why: "the count of five alive players the table sees (PO ruling: a registered-dead Zombuul is not counted); the Scarlet Woman and Demon holders read the truth" },
   "abilities/characters/snakecharmer.ts": { count: 1, why: "the Snake Charmer's pick of an alive player at the table" },
   "abilities/characters/witch.ts": { count: 1, why: "the Witch's count of living players at the table" },
-  "rules/night/nightOrder.ts": { count: 3, why: "a Traveller (never a Zombuul), the King's dead-versus-alive count, the Night row's alive flag shown to the Storyteller" },
+  "rules/night/nightOrder.ts": { count: 3, why: "a Traveller (never a Zombuul), the King's dead-versus-alive count" },
   "stores/abilityResolution.ts": { count: 2, why: "an input constraint on a publicly chosen player (alive / dead at the table)" },
   "stores/abnormalMarks.ts": { count: 1, why: "the Mathematician's mark on players alive at the table" },
   "stores/endGameEligibility.ts": { count: 2, why: "a Demon registered dead at the table (the ending reads the truth beside it)" },

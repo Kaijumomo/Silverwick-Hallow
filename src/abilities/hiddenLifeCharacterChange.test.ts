@@ -169,8 +169,15 @@ describe("the same selector reaches every character whose ability needs its hold
     const dead = reallyDeadAs("scarletwoman", roles);
     expect(scarletWomanSuccession(proofQuery(dead), bind(dead, "p1"))).toEqual({ kind: "none" });
   });
+  it("Scarlet Woman: a Zombuul who lives on is still a living Demon, so the Imp's death is not an automatic succession", () => {
+    const g = hiddenAs("zombuul", ["imp", "scarletwoman", "chef", "monk", "saint", "empath"]);
+    expect(scarletWomanSuccession(proofQuery(g), bind(g, "p1"))).toMatchObject({ kind: "manual" });
+  });
   it("the Night order: a Lunatic who lives on is handled, a really dead one is not", () => {
     const keys = (g: StorytellerLobbyRecord) => computeNightOrder(g.players, g.seatOrder, proofScript, false, g).map((step) => step.stepKey).filter((key) => key.startsWith("lunaticTargets"));
+    const rowFor = (g: StorytellerLobbyRecord) => computeNightOrder(g.players, g.seatOrder, proofScript, false, g).some((step) => step.kind === "player" && step.playerId === "p0");
+    expect(rowFor(hiddenAs("poisoner", others, "night"))).toBe(true);
+    expect(rowFor(reallyDeadAs("poisoner", others, "night"))).toBe(false);
     expect(keys(hiddenAs("lunatic", others, "night"))).toHaveLength(1);
     expect(keys(reallyDeadAs("lunatic", others, "night"))).toHaveLength(0);
   });
