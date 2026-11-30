@@ -9,6 +9,7 @@ import { ExorcistResult } from "./ExorcistResult";
 import { PitHagArbitrary } from "./PitHagArbitrary";
 import { EvilTwinNightAction } from "./EvilTwinNightAction";
 import { GrandmotherNightAction } from "./GrandmotherNightAction";
+import { GoonWakeAction } from "./GoonWakeAction";
 import { Fragment, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CANONICAL_ABILITY_SEMANTICS } from "@/abilities/semantics";
 import { AbilityWorkspace } from "@/features/abilities/AbilityWorkspace";
@@ -290,6 +291,9 @@ export function renderNightCustom(engine: NightEngine, ctx: V6Ctx, information: 
     } else if (!done && engine.bureaucrat && engine.actor?.participantId) {
       rows.push(<BureaucratAction key={`${engine.actor.participantId}:${current.stepKey}`} source={{ playerId: engine.actor.id, participantId: engine.actor.participantId }}
         visible={engine.visible} completeStep={{ day: game.day, stepKey: current.stepKey }} onResolved={engine.finish} />);
+    } else if (current.kind === "global" && current.stepKey.startsWith("goonWake:")) {
+      // BM-4c: the Goon's alignment changed tonight: wake the Goon and show YOU ARE GOOD / EVIL.
+      rows.push(<GoonWakeAction key={current.stepKey} game={game} step={current} visible={engine.visible} resolved={done} onResolved={engine.finish} />);
     } else if (current.participantId && current.label.endsWith("wakes the Demon") && game.players[Object.keys(game.players).find((id) => game.players[id]!.participantId === current.participantId) ?? ""]?.actualRole === "marionette") {
       // T30: the Demon is woken and shown THIS PLAYER IS and the Marionette token (the design's show button).
       const marionette = registry.get("marionette");

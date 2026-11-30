@@ -267,6 +267,8 @@ describe("BM-2a architecture: the truth readers are a pinned list", () => {
     "features/grimoire-v6/board/life.ts" /* the Kill / Died result line (refused in Privacy Mode) */,
     "features/grimoire-v6/board/marks.ts" /* Storyteller board: the Zombuul in play for its DIED TODAY */,
     "features/grimoire-v6/night/useNightEngine.tsx" /* the Pit-Hag's arbitrary Kill on a seat that lives on (refused in Privacy Mode) */,
+    // BM-4c: the Goon rider reads whether a Goon is truly alive (its ability works only then); "Wake the Goon" is a Storyteller-only Night row (never projected).
+    "abilities/characters/goon.ts", "stores/goonWake.ts",
     // BM-2d: Storyteller-only screens, each also hidden or neutral in Privacy Mode: the seat looks alive, Did X die?, the result line.
     "features/grimoire-v6/day/advance.ts", "features/grimoire-v6/day/madnessExecution.ts", "features/grimoire-v6/day/nomination.tsx",
     "features/grimoire-v6/vm/board.tsx", "features/voting/VotingWorkspace.tsx",

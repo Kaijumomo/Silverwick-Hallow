@@ -2,7 +2,8 @@ import { getFabled } from "@/data/fabled";
 import { iconUrlFor } from "@/data/iconUrl";
 import { getLoric } from "@/data/lorics";
 import type { RoleRegistry } from "@/data/roleRegistry";
-import { captureVotingContext, useStorytellerStore } from "@/stores/storytellerStore";
+import { captureCharacterActionContext, captureVotingContext, useStorytellerStore } from "@/stores/storytellerStore";
+import { GOON_SOURCE, goonDrunkByHand } from "@/abilities/characters/goon";
 import type { RulesQuery } from "@/stores/rulesQuery";
 import { currentVotingState } from "@/stores/voting";
 import { ownsAbilityUseReminder } from "@/stores/abilityUseReminders";
@@ -352,6 +353,14 @@ export function placeReminder(playerId: PlayerId, participantId: string | undefi
   if (!ctx) return { ok: false, message: "The player changed. Reopen their details before continuing." };
   // SV-5g (PO Q7 A): the Mathematician's ABNORMAL token is a real mark on this player: the Effect alone is recorded and the token is
   // drawn from it, so it is taken away the same way as any drawn Effect.
+  // BM-4c (PO decision Q4 A): the Goon's DRUNK records the drunkenness AND the Goon's alignment change in one commit (the same rider as a guided pick).
+  if (entry.role.id === GOON_SOURCE && entry.label === "Drunk") {
+    const planned = goonDrunkByHand(ctx.game, ctx.target);
+    if (!planned.ok) return planned;
+    const result = ctx.current.resolveAbility({ mode: "manual", roleId: GOON_SOURCE, reason: "The Goon's DRUNK token was placed by hand",
+      outcome: { operations: planned.operations, mechanicalOrder: "declared" } }, undefined, captureCharacterActionContext());
+    return result.ok ? { ok: true } : { ok: false, message: result.message };
+  }
   const effect = effectForReminder(entry.role.id, entry.label);
   if (effect) {
     const planned = reminderEffectIntents(ctx.game, effect, ctx.target);

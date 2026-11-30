@@ -47,13 +47,13 @@ export function startMoonchildChoice(ctx: V6Ctx, player: STPlayerRecord): void {
     if (!chosen || chosen.participantId !== target.participantId || !chosen.alive) { flash("Choose a living player."); return; }
     const record = (type: string) => useStorytellerStore.getState().resolveEffects({ intents: [{ kind: "apply", target,
       effect: { type, source: moonchild, sourceCharacter: "moonchild", lifetime: { kind: "untilDawn" } } }] });
-    // The Goon's alignment when chosen, or a character that may register either way, is the Storyteller's ruling: the choice is recorded with the
-    // official DEAD token on them, and the Storyteller takes that token away if they register as evil (an ordinary reminder removal).
+    // A character that may register either way is the Storyteller's ruling: the choice is recorded with the official DEAD token on them, and the
+    // Storyteller takes that token away if they register as evil (an ordinary reminder removal). The Goon is no exception (BM-4c): its Actual
+    // Alignment is authoritative state, so the alignment it has WHEN CHOSEN decides, as the page says.
     const alignment = query.registration(target, "moonchild").alignment;
-    if (chosen.actualRole === "goon" || !alignment.known) {
+    if (!alignment.known) {
       const result = record(MOONCHILD_CHOICE);
-      flash(!result.ok ? result.message : chosen.actualRole === "goon"
-        ? `${name} is the Goon: their alignment when chosen decides. The DEAD token is on them; remove it if they were evil.`
+      flash(!result.ok ? result.message
         : `${name} may register as good or evil (${(alignment as { reason?: string }).reason ?? "Storyteller ruling"}). The DEAD token is on them; remove it if they register as evil.`);
       return;
     }

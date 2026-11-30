@@ -53,6 +53,8 @@ const EFFECT_TOKENS = [
   { source: "grandmother", type: "grandchild", label: "Grandchild" },
   // BM-4a: the Courtier's DRUNK 1 / 2 / 3. The label is derived from the night count (see courtierDrunkLabel), never stored.
   { source: "courtier", type: "drunk", label: "Drunk 1" },
+  // BM-4c: the Goon's DRUNK on the first player who chose them (drawn from the Effect; goes at dusk or with the Goon's ability).
+  { source: "goon", type: "drunk", label: "Drunk" },
 ] as const;
 
 /** BM-4a: "DRUNK 1 tonight, replace with DRUNK 2 the next night, with DRUNK 3 the next" (Courtier page). The Day keeps the token of the

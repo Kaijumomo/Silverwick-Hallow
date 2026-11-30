@@ -96,7 +96,11 @@ export const SHABALOTH: AbilityDescriptor = {
     let flushedSpends = 0, flushedDeaths = 0;
     const pending = () => [...spends.slice(flushedSpends), ...deaths.slice(flushedDeaths)];
     let query = context.query;
-    for (const [index, target] of [first!, second!].entries()) {
+    // BM-4c (the Goon): the Goon chosen at a later place cuts the sequence there: the attacks before it resolve, it and the ones after do not
+    // ("the Shabaloth attacks the Gambler then the Goon: the Gambler dies, then the Shabaloth is drunk"). A Goon chosen first makes the whole
+    // ability drunk (`functioning` false) and never reaches here.
+    const attacked = context.goonFrom === undefined ? [first!, second!] : [first!, second!].slice(0, context.goonFrom);
+    for (const [index, target] of attacked.entries()) {
       const chosen = query.participant(target);
       if (!chosen || !isTrulyAlive(chosen)) continue;
       const scope = { id: `shabaloth:${index + 1}:${JSON.stringify([first!.participantId, second!.participantId])}`, label: `attack ${index + 1}` };
@@ -123,7 +127,7 @@ export const SHABALOTH: AbilityDescriptor = {
         riderTokens.push(...grandmotherTokens(context, rider));
         for (const gm of rider.died) query = query.assumingAlive(gm, false);
       }
-      if (index === 0 && second && second.participantId !== target.participantId) {
+      if (index === 0 && attacked.length > 1 && second && second.participantId !== target.participantId) {
         const before = context.query.protectedFrom(second, "demon");
         const after = query.assumingAlive(target, false).protectedFrom(second, "demon");
         if (before.known !== after.known || (before.known && after.known && before.value !== after.value)) {
@@ -135,7 +139,7 @@ export const SHABALOTH: AbilityDescriptor = {
     // The DEAD tokens move to the chosen players who died tonight or were already dead (the same player twice carries one). Per the wiki
     // only a chosen player who dies is marked DEAD; a protected survivor keeps no token, and nothing is regurgitable from it.
     const died = new Set(deaths.map((death) => death.target.participantId));
-    const chosen = [first!, second!].filter((target, index, all) => all.findIndex((other) => other.participantId === target.participantId) === index
+    const chosen = attacked.filter((target, index, all) => all.findIndex((other) => other.participantId === target.participantId) === index
       && (died.has(target.participantId) || !isLiving(context.query.participant(target))));
     const intents = [
       ...shabalothTokens(context.query, context.actor.binding).map(({ holder, effectId }) => ({ kind: "remove" as const, target: holder, effectId })),

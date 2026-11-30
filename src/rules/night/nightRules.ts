@@ -1,5 +1,5 @@
 import type { RoleRegistry } from "@/data/roleRegistry";
-import type { GameRuleFactRecord, STPlayerRecord } from "@/stores/types";
+import type { GameHistoryRecord, GameRuleFactRecord, STPlayerRecord } from "@/stores/types";
 import { wakeIdentity } from "@/stores/wakeIdentity";
 import { isTrulyAlive } from "@/stores/lifeState";
 
@@ -9,7 +9,9 @@ export type NightContext = { fabled?: string[]; lorics?: string[]; day?: number;
   /** SV-1d: tonight's step records (a Barber's swap marks the step of a swapped-in "you start knowing" character). */
   nightProgress?: Readonly<Record<string, { status: string }>>;
   /** SV-1 character timing: from which moment character changes are recorded (see the Juggler in nightOrder). */
-  characterSinceFrom?: { phase: "night" | "day"; day: number } };
+  characterSinceFrom?: { phase: "night" | "day"; day: number };
+  /** BM-4c: tonight's History (the Goon's alignment change decides whether "Wake the Goon" is listed). */
+  history?: readonly GameHistoryRecord[] };
 
 export function evilInformationPolicy(players: STPlayerRecord[], registry: RoleRegistry, context: NightContext = {}) {
   const seated = players.filter(p => !p.isEmpty);

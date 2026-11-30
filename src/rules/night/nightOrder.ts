@@ -12,6 +12,7 @@ import { participantScopedStepKey, participantStepKey, stepParticipantOf, travel
 import { gainedRecordOf, gainedRoleOf } from "@/stores/gainedAbility";
 import { isDeathEvent, lifeEventsAt } from "@/stores/lifeEvents";
 import { twinIntroduced, twinPairOf } from "@/stores/twinPair";
+import { goonWakesTonight } from "@/stores/goonWake";
 
 export type NightStep =
   | {
@@ -283,6 +284,13 @@ export function computeNightOrder(
       isDeceived, actualRoleId: player.actualRole,
       actualRoleName: registry.get(player.actualRole)?.name ?? player.actualRole, shownRoleId: roleId,
     });
+  }
+  // BM-4c: "Wake the Goon", right after the player whose choice turned the Goon (derived from tonight's History; only when the alignment changed).
+  for (const wake of goonWakesTonight(players, context.history, context.day)) {
+    const after = steps.filter((step) => step.kind === "player" && step.participantId === wake.chooser?.participantId).map((step) => step.order);
+    global(participantScopedStepKey("goonWake", wake.goon.participantId), "Wake the Goon",
+      "The Goon's alignment changed tonight. Wake the Goon, show the YOU ARE token for their new alignment, then put them to sleep.",
+      after.length ? Math.max(...after) + 0.001 : 999, { participantId: wake.goon.participantId, recipientIds: [wake.goon.id] });
   }
   // The gained rows; the used flag is copied here, in the one reviewed snapshot unit (lifeAbilityUse guard).
   steps.push(...gainedSteps(seated, registry, isFirstNight, context).map(({ player, step }) => ({ ...step, abilityUsed: player.abilityUsed })));

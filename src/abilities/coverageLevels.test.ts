@@ -65,7 +65,8 @@ describe("coverage level and evidence (Stage 5A-1)", () => {
     // BM-3c moved the Grandmother from partial to guided (a first-night wake: the Grandchild chosen on the Prepare row, shown through the reveal).
     // BM-4a moved the Courtier from generic to guided (a wake until used: any character of the script, one sourced drunk Effect, 3 nights and 3 days).
     // BM-4b moved the Minstrel from generic to reviewed (no night step: a game-rule fact recorded at a Minion's execution, drunkenness derived by the Rules Query).
-    expect(coverageSummary(manifest).byLevel).toEqual({ guided: 48, reviewed: 23, partial: 53, generic: 57 });
+    // BM-4c moved the Goon from partial to guided (no night step: the shared rider in the ability coordinator, one sourced drunk Effect, the alignment change).
+    expect(coverageSummary(manifest).byLevel).toEqual({ guided: 49, reviewed: 23, partial: 52, generic: 57 });
   });
 
   it("level follows the facts the gates read", () => {

@@ -210,6 +210,10 @@ export type AbilityEvaluationContext = {
   /** SV-1a: on the verified Night-trigger path, the exact Life Event that
    * fired it (as revalidated by the coordinator). Absent on every other path. */
   trigger?: { eventId: string | null };
+  /** BM-4c (the Goon): an ordered multi-attack Demon (the Shabaloth) that named the Goon at this place (0-based) in its picks resolves the
+   * attacks before it and none from it. Set by the coordinator only for such a Demon; absent means the whole ability is as it would be
+   * (a functioning one) -- or, when the Goon made the actor drunk, `functioning` is false. */
+  goonFrom?: number;
 };
 
 /**

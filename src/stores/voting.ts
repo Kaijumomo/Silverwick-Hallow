@@ -226,6 +226,8 @@ export function planVoting(game: StorytellerLobbyRecord, intent: VotingIntent, e
     const player = boundParticipant(game, intent.source);
     if (!source || !target) return stale();
     if (source.participantId === target.participantId) return refuse("The Bureaucrat must choose another player.");
+    // BM-4c: not applied through the ability coordinator, so the Goon's rule is the Storyteller's, by hand (as the Butler's pick).
+    if (boundParticipant(game, intent.target)?.actualRole === "goon") return refuse("The chosen player is the Goon: the Goon's rule (the first player to choose them is drunk until dusk) is resolved by hand.");
     if (player?.actualRole !== "bureaucrat" || !isTrulyAlive(player)) return refuse("Choose a living current Bureaucrat as the source.");
     if (!canonical("bureaucrat", environment)) return refuse("This character is not the verified Bureaucrat. Use an explicit voting adjustment instead.");
     const functioning = bureaucratActionEligibility(game, intent.source, environment);

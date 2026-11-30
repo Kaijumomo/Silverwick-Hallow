@@ -422,4 +422,7 @@ export const REVIEWED_INTERACTION_ROLES: ReadonlySet<string> = new Set([
   // BM-4b: the Minstrel has no night step and no descriptor: a Minion's execution records ONE game-rule fact (stores/minstrelDrunk.ts), and the
   // Rules Query derives every other non-Traveller player's drunkenness from it while a Minstrel is alive and functioning (rulesQuery.ts).
   "minstrel",
+  // BM-4c: the Goon has no night step: the shared rider in the ability coordinator (abilities/characters/goon.ts) makes the first chooser
+  // drunk until dusk and turns the Goon to their alignment, in the chooser's own commit.
+  "goon",
 ]);

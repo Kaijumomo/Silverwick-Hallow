@@ -49,8 +49,8 @@ export function pendingMoonchildChoice(query: RulesQuery, moonchild: Participant
  *    a known absence ends the wake, an unverifiable window keeps the action Manual.
  *  - the kill is a non-Demon death (protection for "any"): Innkeeper / Tea Lady /
  *    Sailor-style protection is honoured through the shared rule.
- *  - NOT modeled: a chosen Goon (alignment at the time of choosing decides), an ambiguous
- *    registration -> Manual.
+ *  - A chosen Goon is like any other player: its Actual Alignment when chosen decides (BM-4c made it authoritative state). NOT modeled:
+ *    an ambiguous registration -> Manual.
  */
 export const MOONCHILD: AbilityDescriptor = {
   roleId: "moonchild",
