@@ -260,7 +260,7 @@ describe("BM-2a architecture: the truth readers are a pinned list", () => {
   // (counts, votes, nominations, the seat, every player and public surface). Player and public projections may never read it.
   const TRUTH_READERS = [
     "abilities/automationEligibility.ts", "abilities/completeActionSafety.ts", "abilities/characters/barber.ts",
-    "abilities/characters/exorcist.ts", "abilities/characters/fanggu.ts", "abilities/characters/godfather.ts", "abilities/characters/gossip.ts", "abilities/characters/imp.ts",
+    "abilities/characters/exorcist.ts", "abilities/characters/fanggu.ts", "abilities/characters/godfather.ts", "abilities/characters/gossip.ts", "abilities/characters/grandmotherRider.ts", "abilities/characters/imp.ts",
     "abilities/characters/nodashii.ts", "abilities/characters/passiveRules.ts", "abilities/characters/scarletWoman.ts",
     "abilities/characters/shabaloth.ts", "abilities/characters/shared.ts", "abilities/characters/slayer.ts",
     "abilities/characters/vigormortis.ts", "abilities/characters/vortox.ts", "abilities/characters/zombuul.ts",

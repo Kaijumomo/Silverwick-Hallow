@@ -2,6 +2,7 @@ import { isDeathEvent } from "@/stores/lifeEvents";
 import type { AbilityDescriptor, AbilityEvaluation } from "../semantics";
 import { scarletWomanSuccession } from "./scarletWoman";
 import { ask, deathAttempt, deathOf, firstParticipant, lifeOperation, nothing, requireLivingActor, survivedOutcome, tokenOutcome } from "./shared";
+import { grandmotherFollows } from "./grandmotherRider";
 
 /**
  * Zombuul -- GUIDED (BM-2b, Bad Moon Rising). https://wiki.bloodontheclocktower.com/Zombuul
@@ -51,6 +52,10 @@ export const ZOMBUUL: AbilityDescriptor = {
     if (death.kind === "survives") return survivedOutcome(death);
     const succession = scarletWomanSuccession(query, target);
     if (succession.kind !== "none") return { kind: "unsupported", message: succession.kind === "manual" ? succession.reason : "A Scarlet Woman succession for this Demon is not modeled -- resolve manually." };
-    return tokenOutcome(context, "zombuul", [lifeOperation([deathOf(target, death)])]);
+    // BM-3d: the Grandmother of a killed Grandchild dies too, in this same plan (the shared rider; architecture-pinned).
+    const rider = grandmotherFollows(context, target, death);
+    if (rider.kind === "ask") return ask(rider.message, rider.requirement);
+    if (rider.kind === "unsupported") return { kind: "unsupported", message: rider.message };
+    return tokenOutcome(context, "zombuul", [lifeOperation([deathOf(target, death)]), ...rider.operations]);
   },
 };

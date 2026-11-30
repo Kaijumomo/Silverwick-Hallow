@@ -1,6 +1,7 @@
-import type { AbilityDescriptor, AbilityEvaluationContext } from "../semantics";
-import type { ParticipantBinding } from "@/stores/abilityResolution";
+import type { AbilityDescriptor, AbilityEvaluation, AbilityEvaluationContext } from "../semantics";
+import type { AbilityOperation, ParticipantBinding } from "@/stores/abilityResolution";
 import { answerOf, ask, deathAttempt, FOOL_SPEND_MANUAL, lifeOperation, nameOf, nothing, outcome, participantsOf, requireLivingActor, subjectId, type DeathAttemptScope } from "./shared";
+import { grandmotherFollows, grandmotherTokens } from "./grandmotherRider";
 
 /**
  * Al-Hadikhia -- GUIDED. docs/ai/PHASE10F_CHARACTER_RULES_MATRIX.md Section 13
@@ -81,12 +82,31 @@ export const AL_HADIKHIA: AbilityDescriptor = {
     const choices: boolean[] = [];
     // SOL-10F-B2: each attempt is scoped to its stage, position and the
     // resolved prefix / evolving Life state it is evaluated against.
+    // BM-3d: the Grandmother's linked death follows the Grandchild's death at its place in the order: the intents so far become one Life
+    // operation, then hers (recorded under her), so every later attempt is judged against the state after both deaths.
+    const operations: AbilityOperation[] = [];
+    const riderTokens: AbilityOperation[] = [];
+    let flushed = 0;
+    let blocked: AbilityEvaluation | null = null;
+    const flush = () => { if (intents.length > flushed) { operations.push(lifeOperation(intents.slice(flushed))); flushed = intents.length; } };
     const kill = (who: ParticipantBinding, stage: "initial" | "final", index: number) => {
       const scope = attemptScope(stage, index, chosen, choices, intents, chosen.map(isAlive));
       const attempt = deathAttempt(context, who, "demon", query, scope);
       if (attempt.kind === "dies") {
+        const rider = grandmotherFollows(context, who, attempt, query, `alhadikhia:${stage}:${index}`);
         intents.push({ kind: "death", target: who });
         query = query.assumingAlive(who, false);
+        if (rider.kind === "ask") blocked = ask(rider.message, rider.requirement);
+        else if (rider.kind === "unsupported") blocked = { kind: "unsupported", message: rider.message };
+        else if (rider.operations.length) {
+          // A Grandmother who is herself one of the three chosen would have her own life or death decided twice: by hand.
+          if (rider.died.some((gm) => chosen.some((c) => c.participantId === gm.participantId)))
+            blocked = { kind: "unsupported", message: "The Grandmother is one of the three chosen and her Grandchild's death is also hers: resolve the Grandmother's linked death manually." };
+          flush();
+          operations.push(...rider.operations);
+          riderTokens.push(...grandmotherTokens(context, rider));
+          for (const gm of rider.died) query = query.assumingAlive(gm, false);
+        }
       }
       return attempt;
     };
@@ -109,6 +129,7 @@ export const AL_HADIKHIA: AbilityDescriptor = {
       }
       if (!isAlive(who)) continue;
       const attempt = kill(who, "initial", index);
+      if (blocked) return blocked;
       if (attempt.kind === "ask") return ask(attempt.message, attempt.requirement);
       if (attempt.kind === "survives" && attempt.spend) return { kind: "unsupported", message: FOOL_SPEND_MANUAL };
     }
@@ -116,10 +137,12 @@ export const AL_HADIKHIA: AbilityDescriptor = {
     if (chosen.every(isAlive)) {
       for (const [index, who] of chosen.entries()) {
         const attempt = kill(who, "final", index);
+        if (blocked) return blocked;
         if (attempt.kind === "ask") return ask(attempt.message, attempt.requirement);
         if (attempt.kind === "survives" && attempt.spend) return { kind: "unsupported", message: FOOL_SPEND_MANUAL };
       }
     }
-    return intents.length ? outcome([lifeOperation(intents)]) : nothing();
+    flush();
+    return operations.length ? outcome([...operations, ...riderTokens]) : nothing();
   },
 };

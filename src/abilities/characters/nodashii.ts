@@ -1,5 +1,6 @@
 import type { AbilityDescriptor } from "../semantics";
 import { ask, deathAttempt, firstParticipant, lifeOperation, nothing, survivedOutcome, tokenOutcome, requireLivingActor, deathOf } from "./shared";
+import { grandmotherFollows } from "./grandmotherRider";
 import { scarletWomanSuccession } from "./scarletWoman";
 
 /**
@@ -40,6 +41,10 @@ export const NO_DASHII: AbilityDescriptor = {
     if (death.kind === "survives") return survivedOutcome(death);
     const succession = scarletWomanSuccession(context.query, target);
     if (succession.kind !== "none") return { kind: "unsupported", message: succession.kind === "manual" ? succession.reason : "A Scarlet Woman succession for this Demon is not modeled -- resolve manually." };
-    return tokenOutcome(context, "nodashii", [lifeOperation([deathOf(target, death)])]);
+    // BM-3d: the Grandmother of a killed Grandchild dies too, in this same plan (the shared rider; architecture-pinned).
+    const rider = grandmotherFollows(context, target, death);
+    if (rider.kind === "ask") return ask(rider.message, rider.requirement);
+    if (rider.kind === "unsupported") return { kind: "unsupported", message: rider.message };
+    return tokenOutcome(context, "nodashii", [lifeOperation([deathOf(target, death)]), ...rider.operations]);
   },
 };

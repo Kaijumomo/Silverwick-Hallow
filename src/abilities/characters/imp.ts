@@ -5,6 +5,7 @@ import type { AbilityDescriptor, AbilityEvaluation, AbilityEvaluationContext } f
 import type { ParticipantBinding } from "@/stores/abilityResolution";
 import type { RulesQuery } from "@/stores/rulesQuery";
 import { answerOf, ask, deathAttempt, mayorBounceOffered, firstParticipant, followUpParticipant, lifeOperation, nameOf, nothing, subjectId, survivedOutcome, tokenOutcome, requireLivingActor, deathOf } from "./shared";
+import { grandmotherFollows } from "./grandmotherRider";
 import { scarletWomanSuccession } from "./scarletWoman";
 
 /**
@@ -145,24 +146,30 @@ export const IMP: AbilityDescriptor = {
       return { kind: "illegal", message: `${nameOf(context, victim)} is protected and does not die. Choose another player.` };
     }
     if (death.kind === "survives") return survivedOutcome(death);
+    // BM-3d: the Grandmother of a killed Grandchild dies too, in this same plan (the shared rider; architecture-pinned). A Mayor's bounce that
+    // lands on the Grandchild is a Demon's kill like any other. The Imp's own star pass is the Imp's death through the same helper.
+    const rider = grandmotherFollows(context, victim, death.kind === "dies" ? death : { kind: "dies" });
+    if (rider.kind === "ask") return ask(rider.message, rider.requirement);
+    if (rider.kind === "unsupported") return { kind: "unsupported", message: rider.message };
     const kill = lifeOperation([death.kind === "dies" ? deathOf(victim, death) : { kind: "death", target: victim }]);
+    const killed = [kill, ...rider.operations];
     if (!self) {
       const succession = scarletWomanSuccession(context.query, victim);
       if (succession.kind === "manual") return { kind: "unsupported", message: succession.reason };
       return tokenOutcome(context, "imp", succession.kind === "successor"
-        ? [kill, { domain: "role", intents: toldRoleChangeIntents(context.query.participant(succession.target)!, "imp") }]
-        : [kill], succession.kind === "successor");
+        ? [...killed, { domain: "role", intents: toldRoleChangeIntents(context.query.participant(succession.target)!, "imp") }]
+        : killed, succession.kind === "successor");
     }
 
     const next = successor(context);
-    if (!next) return tokenOutcome(context, "imp", [kill]);
+    if (!next) return tokenOutcome(context, "imp", killed);
     if ("evaluation" in next) return next.evaluation;
     const heir = context.query.participant(next.binding)!;
     if (!ordinaryPerception(context.query, next.binding)) {
       return { kind: "unsupported", message: `${nameOf(context, next.binding)} has a concealed identity: what they are told on becoming the Imp is not modeled -- resolve manually.` };
     }
     return tokenOutcome(context, "imp", [
-      kill,
+      ...killed,
       { domain: "role", intents: toldRoleChangeIntents(heir, "imp") },
       { domain: "nightStep", day: context.query.game.day, stepKey: participantStepKey(next.binding.participantId, "imp"), status: "skipped" },
     ], true);

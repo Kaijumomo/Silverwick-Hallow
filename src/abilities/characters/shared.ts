@@ -302,7 +302,8 @@ export function withLifeTokens(context: AbilityEvaluationContext, roleId: string
       if (!label || !("target" in intent) || !intent.target) continue;
       // BM-2: the Zombuul's first death draws no DEAD token: the Storyteller's seat keeps looking alive (PO 2026-11-12 17:53Z).
       if (intent.kind === "death" && firstDeathLivesOn(context.query, intent)) continue;
-      intents.push({ kind: "place", target: intent.target, reminder: { label, sourceCharacter: roleId, source: context.actor.binding } });
+      // BM-3d: a death recorded under another character (the Grandmother's linked death) draws THAT character's own DEAD token.
+      intents.push({ kind: "place", target: intent.target, reminder: { label, sourceCharacter: operation.source?.character ?? roleId, source: operation.source?.participant ?? context.actor.binding } });
     }
   }
   return intents.length ? [...operations, { domain: "reminder", intents }] : operations;
