@@ -109,15 +109,18 @@ export function captureSaintQualification(before: StorytellerLobbyRecord, after:
  * condition. The record's Day moment names the completed Day, not the Night. */
 export function captureMayorQualification(before: StorytellerLobbyRecord, after: StorytellerLobbyRecord, environment: RulesQueryEnvironment): VictoryEvidenceResult {
   if (!sameGame(before, after) || before.phase !== "day" || after.phase !== "night" || after.day !== before.day + 1 || victoryCoverageEligibility(before, environment).kind !== "automated") return accepted(after);
+  // "If only 3 players live": the COUNT is what the table sees (a Zombuul who registers as dead is dead "in almost every way", and the game
+  // continues only for the three differences the page lists), but the MAYOR is judged by his own true life: a player who registers as dead and
+  // lives on (a Pit-Hag turned the Zombuul into the Mayor) really is alive, so his ability works and he stands outside the table's three.
   const living = participants(before).filter(player => player.alive);
   if (living.length !== 3) return accepted(after); // Travellers count here.
   if (ordinaryEndingAlreadyReached(before, environment)) return accepted(after);
   const executions = executionsAt(before, { phase: "day", day: before.day });
   if (executions.status !== "known" || executions.events.length) return accepted(after);
-  const mayors = living.filter(player => player.actualRole === "mayor");
+  const mayors = participants(before).filter(player => isTrulyAlive(player) && player.actualRole === "mayor");
   if (mayors.length !== 1) return accepted(after);
   const source = mayors[0]!;
-  if (!sameSource(source, after.players[source.id]) || !after.players[source.id]!.alive || !source.actualAlignment) return accepted(after);
+  if (!sameSource(source, after.players[source.id]) || !isTrulyAlive(after.players[source.id]!) || !source.actualAlignment) return accepted(after);
   const functioning = createRulesQuery(before, environment).abilityFunctions(bindingOf(source));
   if (!functioning.known || !functioning.value) return accepted(after);
   return capture(after, before, source, source.actualAlignment === "good" ? MAYOR_DAY_END_GOOD_TEAM_WON : MAYOR_DAY_END_EVIL_TEAM_WON);
