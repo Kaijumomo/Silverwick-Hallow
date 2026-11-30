@@ -6,6 +6,7 @@ import { buildRegistry } from "@/data/roleRegistry";
 import { evilInformationPolicy, setupInformationWarning } from "@/rules/night/nightRules";
 import { getPrivateInfoApplicability, previewPrivatePacket } from "@/stores/privatePackets";
 import { travelerDemonInformation } from "@/stores/travelers";
+import { bindingOf, createRulesQuery } from "@/stores/rulesQuery";
 import type { RoleDef, Script, STPlayerRecord, StorytellerLobbyRecord } from "@/stores/types";
 import type { PresentationPayload } from "./presentationPayload";
 
@@ -89,7 +90,15 @@ export function setupPayload(game: StorytellerLobbyRecord, script: Script, view:
   // Setup display describes current character holders, not tonight's living
   // wake recipients. Death does not remove a teammate's character identity.
   const team = (type: "minion" | "demon") => players.filter(p => !p.isTraveler && registry.get(p.actualRole)?.type === type).map(p => p.id);
-  const magician = policy.magician ? players.filter(p => p.actualRole === "magician" && isTrulyAlive(p)).map(p => p.id) : [];
+  // The Magician confuses the evil team only while their ability works ("the Magician ability has an effect"): the holder's own TRUE life (a
+  // registered-dead Magician who lives on still has it; a dead one has not) and sobriety. A Magician whose ability is not known to work is the
+  // Storyteller's check, never a guess: nothing is shown. https://wiki.bloodontheclocktower.com/Magician
+  const rules = policy.magician ? createRulesQuery(game, { registry, script }) : null;
+  const magician = rules ? players.filter(p => p.actualRole === "magician" && isTrulyAlive(p)).filter(p => {
+    const works = rules.abilityFunctions(bindingOf(p));
+    if (!works.known) throw new Error("This setup needs a Storyteller check before showing teammates: whether the Magician's ability works is not known. Use the existing private-information procedure.");
+    return works.value;
+  }).map(p => p.id) : [];
   if (view === "demon") {
     bluffsReady();
     return { kind: "setup", groups: [

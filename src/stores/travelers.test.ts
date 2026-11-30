@@ -195,6 +195,19 @@ describe("Phase 9B permitted Demon information", () => {
     if (context === "unknown") game().players.p0!.actualRole = "unknown";
     expect(travelerDemonInformation(p(), game(), registry).demon).toBeUndefined();
   });
+  // https://wiki.bloodontheclocktower.com/Travellers: an evil Traveller "learns who the Demon is". A Demon who registers as dead but lives on (a
+  // Pit-Hag turned the Zombuul into an Imp) IS the Demon; one who is really dead is not. The packet names the Demon like any other and says nothing of life.
+  it("an evil Traveller is told the Demon who registers as dead but lives on, as any Demon, with nothing about their life; a really dead Demon is a check", () => {
+    traveler(); store.getState().setTravelerAlignment("t", "evil");
+    game().players.p4!.alive = false;
+    expect(travelerDemonInformation(p(), game(), registry).demon).toBeUndefined();
+    game().players.p4!.effects = [{ id: "fx-livesOn", type: "livesOn", lifetime: { kind: "manual" }, state: "active", expiry: { kind: "none" }, appliedAt: { phase: "night", day: 1 } } as never];
+    expect(travelerDemonInformation(p(), game(), registry)).toEqual({ demon: { id: "p4", name: "Player 4", seat: 4 } });
+    store.getState().prepareTravelerDemon("t");
+    const payload = previewPrivatePacket(p(), game(), registry).payload;
+    expect(payload).toEqual({ shownRole: "thief", shownAlignment: "evil", demon: { id: "p4", name: "Player 4", seat: 4 } });
+    expect(JSON.stringify(projectToSelf(p(), registry))).not.toMatch(/livesOn|hidden/i);
+  });
   it("alignment changes invalidate a prepared and delivered Demon snapshot", () => {
     traveler(); store.getState().setTravelerAlignment("t", "evil"); store.getState().prepareTravelerDemon("t");
     const payload = previewPrivatePacket(p(), game(), registry).payload;
