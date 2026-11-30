@@ -6,6 +6,16 @@ small release pull request that edits `package.json` and this file; the tag `vX.
 the Product Owner says so. Every build also carries its short commit, build time and channel (Home footer, tap the
 version for About).
 
+## 0.7.0 - 2026-11-30
+
+Bad Moon Rising continues: the Tinker, the Gossip and the Grandmother are guided (BM-3).
+- Grandmother: choose the Grandchild at setup (a good Townsfolk or Outsider, never a Traveller). Night 1 shows the Grandchild's
+  token on the card and completes it. If the Demon kills the Grandchild, the Grandmother dies too (unless drunk, poisoned,
+  dead or protected), for every Demon including Shabaloth and Al-Hadikhia. Includes the official GRANDCHILD disc.
+- Gossip: a True / False row on the Day card, one answer per Day. A True statement wakes the Gossip that Night to choose who dies.
+- Tinker: "Tinker dies" on the seat menu, Day or Night.
+- Evil Twin: the Completed pill now appears right after both Twin tokens are shown; the Done button is gone.
+
 ## 0.6.0 - 2026-11-25
 
 Bad Moon Rising begins: the Pacifist, the Sailor, the Exorcist and the Zombuul are guided.
