@@ -26,14 +26,25 @@ export function GrandmotherNightAction({ game, registry, step, visible, resolved
   const privacy = usePrivacyStore((s) => s.enabled);
   const live = useRef({ game, visible });
   live.current = { game, visible };
-  if (!visible || privacy || step.isDeceived) return null;
+  if (!visible || privacy) return null;
+  // Review fix: a seat with no token to show (deceived, two Grandmothers, a broken link) is the Storyteller's by hand; Done closes the step.
+  const byHand = (note: string) => <div className="gv-choice"><hr className="gv-choice-divider" />
+    <p className="gv-choice-note">{note}</p>
+    {!resolved && <div className="gv-choice-actions" role="group" aria-label="The Grandmother">
+      <button className="gv-choice-confirm" type="button" onClick={() => {
+        const current = useStorytellerStore.getState().game;
+        if (!live.current.visible || usePrivacyStore.getState().enabled || !current || current !== live.current.game) { flash("The game changed. Tap Done again."); return; }
+        const result = useStorytellerStore.getState().setNightStepStatus(game.day, step.stepKey, "done", captureCharacterActionContext());
+        if (!result.ok) { flash(result.message); return; }
+        onResolved(useStorytellerStore.getState().game!);
+      }}>Done</button>
+    </div>}</div>;
+  if (step.isDeceived) return byHand("This seat is not the real Grandmother tonight: show a Grandchild token by hand if you wish.");
   const link = grandchildLinkOf(game.players);
-  if (link.kind === "many") return <div className="gv-choice"><hr className="gv-choice-divider" />
-    <p className="gv-choice-note">More than one Grandmother is in play: show each Grandchild by hand.</p></div>;
+  if (link.kind === "many") return byHand("More than one Grandmother is in play: show each Grandchild by hand.");
   if (link.kind !== "single" || link.grandmother.participantId !== step.participantId) return null;
   const nameOf = (name: string | undefined, seat: number) => name || `Seat ${seat + 1}`;
-  if (!link.valid || !link.grandchild) return <div className="gv-choice"><hr className="gv-choice-divider" />
-    <p className="gv-choice-note">{`${link.reason} Mark the Grandchild with the existing effect controls, then show their token.`}</p></div>;
+  if (!link.valid || !link.grandchild) return byHand(`${link.reason} Mark the Grandchild with the existing effect controls, then show their token.`);
   const grandchild = link.grandchild;
   const role = registry.get(grandchild.actualRole ?? "");
   if (!role) return null;

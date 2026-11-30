@@ -81,6 +81,10 @@ it("a deceived Grandmother (a Drunk who believes it) has no Grandchild row: the 
   const g = patchPlayer(prepared(proofGame(["drunk", "imp", "chef", "empath", "saint"], "night", 1)), "p0", { shownRole: "grandmother" });
   show(g);
   expect(screen.queryByRole("group", { name: /^Wake / })).toBeNull();
+  // Review fix: the step can still be closed, in one Undo.
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(game().nightProgress[`1:${stepKey(game())}`]?.status).toBe("done");
+  expect(store.getState().undoStack).toHaveLength(1);
 });
 
 it("no Grandchild marked (never chosen): the card says so and offers no reveal", () => {
