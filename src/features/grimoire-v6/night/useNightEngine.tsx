@@ -1,5 +1,5 @@
 import { SAILOR_RULING_PREFIX } from "@/abilities/characters/sailor";
-import { arbitraryTapGrandmother } from "@/abilities/characters/grandmotherRider";
+import { arbitraryTapGrandmother } from "./grandmotherTap";
 import { EXORCIST_RULING_PREFIX } from "@/abilities/characters/exorcist";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { CANONICAL_ABILITY_SEMANTICS, type AbilityDescriptor, type AbilityInputValue } from "@/abilities/semantics";

@@ -153,6 +153,17 @@ export const hasPitHagProtection = (query: AbilityEvaluationContext["query"], ta
   !!query.participant(target)?.effects.some((effect) => effect.state === "active" && effect.type === PIT_HAG_PROTECTED && effect.sourceCharacter === PIT_HAG_SOURCE);
 
 /**
+ * The Grandmother's own death when a Pit-Hag made a Demon tonight and the Storyteller has just ruled that the Demon's attack kills the
+ * Grandchild: the rule's consequence of that ruling, not a second ruling (only a player the Pit-Hag's Storyteller protected survives).
+ * Null when deaths are not arbitrary tonight.
+ */
+export function arbitraryNightOwnDeath(query: AbilityEvaluationContext["query"], target: ParticipantBinding): DeathDecision | null {
+  const arbitrary = query.gameRuleFact(PIT_HAG_ARBITRARY_DEATHS);
+  if (!arbitrary.known || !arbitrary.value) return null;
+  return hasPitHagProtection(query, target) ? { kind: "survives" } : { kind: "dies" };
+}
+
+/**
  * BM-2: the judgment id asked when the death gate cannot tell whether a Zombuul's ability works at its first death (sobriety unknown).
  * Bound like protectionJudgmentId (target, cause, dependency stamp, attempt scope), and kept apart from it: "protected" and "lives on"
  * are different questions.
