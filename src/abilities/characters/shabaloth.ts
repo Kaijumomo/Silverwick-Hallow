@@ -88,7 +88,9 @@ export const SHABALOTH: AbilityDescriptor = {
     // then hers (recorded under her), so the next attack is judged against the state after both deaths.
     const segments: AbilityOperation[] = [];
     const riderTokens: AbilityOperation[] = [];
-    let flushed = 0;
+    // Spends and deaths are flushed separately: a Fool's spend added after an earlier flush must not shift the flushed deaths (Codex, PR #55).
+    let flushedSpends = 0, flushedDeaths = 0;
+    const pending = () => [...spends.slice(flushedSpends), ...deaths.slice(flushedDeaths)];
     let query = context.query;
     for (const [index, target] of [first!, second!].entries()) {
       const chosen = query.participant(target);
@@ -112,8 +114,8 @@ export const SHABALOTH: AbilityDescriptor = {
       if (rider.kind === "ask") return ask(rider.message, rider.requirement);
       if (rider.kind === "unsupported") return { kind: "unsupported", message: rider.message };
       if (rider.operations.length) {
-        segments.push(lifeOperation([...spends, ...deaths].slice(flushed)), ...rider.operations);
-        flushed = spends.length + deaths.length;
+        segments.push(lifeOperation(pending()), ...rider.operations);
+        flushedSpends = spends.length; flushedDeaths = deaths.length;
         riderTokens.push(...grandmotherTokens(context, rider));
         for (const gm of rider.died) query = query.assumingAlive(gm, false);
       }
@@ -137,7 +139,7 @@ export const SHABALOTH: AbilityDescriptor = {
         effect: { type: SHABALOTH_CHOSEN, source: context.actor.binding, sourceCharacter: "shabaloth", lifetime: { kind: "manual" as const } } })),
     ];
     // Both chosen players survived (protected) with none already dead and no earlier tokens: there is no token to move, so no effect step.
-    const rest = [...spends, ...deaths].slice(flushed);
+    const rest = pending();
     const operations: AbilityOperation[] = [...segments, ...(rest.length ? [lifeOperation(rest)] : []), ...(intents.length ? [{ domain: "effect" as const, intents }] : []), ...riderTokens];
     if (!operations.length) return nothing();
     return outcome(operations, operations.length > 1);

@@ -168,6 +168,14 @@ describe("Grandmother rider -- the rules", () => {
     expect(events(next).map((event) => event.subject.playerId)).toEqual([GC, GM, "p4"]);
   });
 
+  it("Shabaloth: the Grandchild dies first (the Grandmother with them), then a Fool with an unused ability survives the second attack: one plan, nothing rejected as a repeat death (Codex, PR #55)", () => {
+    const g = withGrandchild(table("shabaloth", { roles: ["shabaloth", "monk", "grandmother", "chef", "fool", "saint", "washerwoman"] }));
+    const next = planned(plan(g, request(g, "p0", "shabaloth", { targets: pick(g, GC, "p4") })));
+    expect(events(next).map((event) => event.subject.playerId)).toEqual([GC, GM]);
+    expect(next.players.p4!.alive).toBe(true);
+    expect(next.players.p4!.abilityUsed).toBe(true);
+  });
+
   it("Al-Hadikhia: a Grandmother who is one of the three chosen is by hand (her life or death would be decided twice)", () => {
     const g = withGrandchild(table("alhadikhia"));
     const inputs = { chosen: pick(g, GC, GM, "p5"),
