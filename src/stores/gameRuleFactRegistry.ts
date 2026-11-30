@@ -22,7 +22,9 @@ export type GameRuleFactExpiryRule =
   /** Retained exactly as long as its current/previous-phase Life Event. */
   | "lifeEventWindow"
   /** SV-5m: recorded on Day N, kept through the following Night, Day N+1 and the Night after it: expires on entering Day N+2. */
-  | "finalDay";
+  | "finalDay"
+  /** BM-4b: recorded on Day N ("until dusk tomorrow"): kept through Night N+1 and Day N+1, expires on entering Night N+2. */
+  | "duskTomorrow";
 
 export type GameRuleFactDefinition = {
   type: GameRuleFactType;
@@ -82,6 +84,16 @@ export const isMastermindFinalDayType = (type: string): boolean => (MASTERMIND_F
  * FALSE exists only so the Day row shows its done pill and stops asking: no Gossip death follows from it. Both end on entering the next Day. */
 export const GOSSIP_TRUE_STATEMENT = "gossipTrueStatement";
 export const GOSSIP_FALSE_STATEMENT = "gossipFalseStatement";
+/** BM-4b: the Minstrel's "When a Minion dies by execution, all other players (except Travellers) are drunk until dusk tomorrow"
+ * (https://wiki.bloodontheclocktower.com/Minstrel), PO ruling 2026-11-12: EVERYONE IS DRUNK is a game-rule fact, no disc per seat. Captured
+ * inside the accepted execution (the Mastermind's pattern) with the Minstrel as its source and that execution's Life Event id as its
+ * `resolutionId`, or recorded by hand with the official token (reminderRuleFacts.ts; no source, no resolutionId). The Rules Query reads it as a
+ * DERIVED impairment of every non-Traveller but a Minstrel, while a Minstrel is truly alive and functioning (rulesQuery.ts `minstrelDrunk`).
+ * Recorded on Day D, it ends on entering Night D+2. A second Minion executed on Day D+1 renews it.
+ * MINSTREL_NOT_TRIGGERED: the Storyteller's "No" to the one question asked when the executed player may have registered as a Minion (a Recluse
+ * or Spy): it only gives the Day row its done pill; no drunkenness follows from it. Recorded on Day D, kept through the next Night. */
+export const MINSTREL_EVERYONE_DRUNK = "minstrelEveryoneDrunk";
+export const MINSTREL_NOT_TRIGGERED = "minstrelNotTriggered";
 export const VICTORY_EVIDENCE_TYPES = [SAINT_EXECUTION_GOOD_TEAM_LOST, SAINT_EXECUTION_EVIL_TEAM_LOST, SAINT_EXECUTION_GOOD_TEAM_NOT_QUALIFIED, SAINT_EXECUTION_EVIL_TEAM_NOT_QUALIFIED, MAYOR_DAY_END_GOOD_TEAM_WON, MAYOR_DAY_END_EVIL_TEAM_WON, RESOLVED_DEMON_DEATH_NO_SUCCESSOR] as const;
 export const isVictoryEvidenceType = (type: string): boolean => (VICTORY_EVIDENCE_TYPES as readonly string[]).includes(type);
 /** SV-5p: the Demons whose death the resolved-death proof covers. The Imp on Day and Night (its night self-pass is checked); the four
@@ -163,6 +175,16 @@ export const GAME_RULE_FACT_REGISTRY: ReadonlyMap<GameRuleFactType, GameRuleFact
       : "When the Day ended, a Vortox was alive but whether its ability worked is the Storyteller's ruling.",
     applicablePhases: ["day"] as const, expiry: "nextDay" as const, captureOnly: true as const,
   }] as const),
+  [MINSTREL_EVERYONE_DRUNK, {
+    type: MINSTREL_EVERYONE_DRUNK, label: "EVERYONE IS DRUNK",
+    description: "A Minion died by execution while a sober and healthy Minstrel was alive: every other player (except Travellers) is drunk until dusk tomorrow.",
+    applicablePhases: ["day"], expiry: "duskTomorrow",
+  }],
+  [MINSTREL_NOT_TRIGGERED, {
+    type: MINSTREL_NOT_TRIGGERED, label: "The Minstrel did not trigger",
+    description: "The Storyteller ruled that the executed player did not register as a Minion: nobody is drunk from the Minstrel.",
+    applicablePhases: ["day"], expiry: "nextDay",
+  }],
   ...MASTERMIND_FINAL_DAY_TYPES.map(type => [type, {
     type, label: type === MASTERMIND_FINAL_DAY ? "The Mastermind's final day" : "The Mastermind's final day: your ruling",
     description: type === MASTERMIND_FINAL_DAY
@@ -185,6 +207,7 @@ export function registeredGameRuleFactExpiry(definition: GameRuleFactDefinition,
   if (definition.expiry === "nextDay" && recordedAt.phase === "day") return { phase: "day", day: recordedAt.day + 1 };
   if (definition.expiry === "lifeEventWindow") return { phase: recordedAt.phase, day: recordedAt.day + 1 };
   if (definition.expiry === "finalDay" && recordedAt.phase === "day") return { phase: "day", day: recordedAt.day + 2 };
+  if (definition.expiry === "duskTomorrow" && recordedAt.phase === "day") return { phase: "night", day: recordedAt.day + 2 };
   return undefined;
 }
 

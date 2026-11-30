@@ -1,7 +1,7 @@
 import { cloneOwned, durableProvenance, historyId, isLiveGamePhase, type MutationContext } from "./history";
 import { currentLiveMoment, momentOrdinal } from "./lifeEvents";
 import { GAME_RULE_FACT_TYPE, MutationContextInputSchema, ProvenanceSchema } from "./schemas";
-import { gameRuleFactDefinition, registeredGameRuleFactExpiry, TOYMAKER_DEMON_SKIP_OCCURRED, isVictoryEvidenceType, isVortoxDayEndType, isMastermindFinalDayType } from "./gameRuleFactRegistry";
+import { gameRuleFactDefinition, registeredGameRuleFactExpiry, TOYMAKER_DEMON_SKIP_OCCURRED, isVictoryEvidenceType, isVortoxDayEndType, isMastermindFinalDayType, MINSTREL_EVERYONE_DRUNK } from "./gameRuleFactRegistry";
 import type {
   GameRuleFactHistoryRecord,
   GameRuleFactRecord,
@@ -162,6 +162,14 @@ export function planCapturedMastermindFact(game: StorytellerLobbyRecord, transac
   if (transaction.intents.length !== 1 || transaction.intents[0]?.kind !== "apply" || !isMastermindFinalDayType(transaction.intents[0].type)) return refuse("invalid", "Invalid Mastermind capture.");
   try { return plan(game, transaction, DEFAULT_IDS, true); }
   catch { return refuse("invalid", "Invalid Mastermind capture."); }
+}
+
+/** BM-4b: the Minstrel's capture inside an accepted execution, the same atomic capture path. A second trigger while the fact is in force
+ * renews it (the earlier fact is removed and the new one recorded in the same plan), so the type is the only one it may touch. */
+export function planCapturedMinstrelFact(game: StorytellerLobbyRecord, transaction: GameRuleFactTransaction): GameRuleFactPlanResult {
+  if (!transaction.intents.length || transaction.intents.length > 2 || transaction.intents.some((intent) => intent.type !== MINSTREL_EVERYONE_DRUNK)) return refuse("invalid", "Invalid Minstrel capture.");
+  try { return plan(game, transaction, DEFAULT_IDS, true); }
+  catch { return refuse("invalid", "Invalid Minstrel capture."); }
 }
 
 function plan(game: StorytellerLobbyRecord, transaction: GameRuleFactTransaction, ids: GameRuleFactIdSource, capture = false): GameRuleFactPlanResult {

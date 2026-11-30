@@ -1,11 +1,12 @@
 import { isCanonicalRole } from "@/data/canonical";
-import { causeBypassesEffectProtection, drunksGainedCharacter, isNeighbourPoisoner, lifeRuleReadsSeating, livesOnAfterDeath, observerRegistrationDecision, passiveProtection, passiveInformationModifiers, passiveRegistrationOptions, survivesFirstDeath, type LifeRuleCause } from "@/abilities/characters/passiveRules";
+import { causeBypassesEffectProtection, drunksGainedCharacter, makesEveryoneDrunk, isNeighbourPoisoner, lifeRuleReadsSeating, livesOnAfterDeath, observerRegistrationDecision, passiveProtection, passiveInformationModifiers, passiveRegistrationOptions, survivesFirstDeath, type LifeRuleCause } from "@/abilities/characters/passiveRules";
 import { isInnkeeperSelfEffect, isPoisonerSelfEffect, isSailorSelfEffect } from "@/abilities/characters/poisonerRules";
 import type { RoleRegistry } from "@/data/roleRegistry";
 import { activeModifiers, gateEvaluation, type HookScope, type ModifierDefinition, type ModifierGate } from "@/abilities/modifiers";
 import { resolveAbilitySemantics, type AbilitySemanticsRegistry } from "@/abilities/semantics";
 import { currentLiveMoment, lifeEventsAt, type LifeEventQueryResult } from "./lifeEvents";
 import { gameRuleFactActive, gameRuleFactDefinition } from "./gameRuleFacts";
+import { MINSTREL_EVERYONE_DRUNK } from "./gameRuleFactRegistry";
 import { gainedRoleOf } from "./gainedAbility";
 import { HIDDEN_LIFE, isTrulyAlive } from "./lifeState";
 import type { ParticipantBinding } from "./abilityResolution";
@@ -189,6 +190,10 @@ export type RulesQuery = {
   /** SV-3a: whether this player is drunk because a living, functioning player gained their (actual) character's ability -- the
    * Philosopher's "If this character is in play, they are drunk" (derived, never stored). */
   gainedAbilityDrunk: (binding: ParticipantBinding) => QueryAnswer<boolean>;
+  /** BM-4b: whether this player is drunk because of the Minstrel's EVERYONE IS DRUNK (a Minion died by execution; every other player but a
+   * Traveller is drunk until dusk tomorrow). Derived from the game-rule fact and a Minstrel who is truly alive and functioning, never stored per
+   * player (PO ruling 2026-11-12). */
+  minstrelDrunk: (binding: ParticipantBinding) => QueryAnswer<boolean>;
   /** Protection against a death of `cause`. `generic` Protected never answers
    * "protected" automatically. LS-2a causes: "demon", "execution", "assassin"
    * (goes around every prevention, Effects included) and "any" (any other death). */
@@ -409,6 +414,25 @@ export function createRulesQuery(game: StorytellerLobbyRecord, environment: Rule
     return undetermined ? unknown(undetermined) : known(false);
   };
 
+  /** BM-4b: while the Minstrel's fact is in force, every non-Traveller player but a Minstrel is drunk as long as some OTHER Minstrel is truly
+   * alive and functioning. The Minstrel's own sobriety is read through the same query, so a Minstrel who becomes drunk, poisoned, dead or another
+   * character ends it for everyone ("abilities are lost immediately"); two Minstrels that depend on each other are the Storyteller's call. */
+  const minstrelDrunk = (holder: STPlayerRecord, visiting: Set<string>): QueryAnswer<boolean> => {
+    if (!holder.participantId || holder.isTraveler || !gameRuleFactActive(game, MINSTREL_EVERYONE_DRUNK)) return known(false);
+    let undetermined: string | null = null;
+    for (const source of seated()) {
+      if (source.id === holder.id || !makesEveryoneDrunk(source.actualRole) || !isTrulyAlive(source)) continue;
+      const role = environment.registry.get(source.actualRole);
+      if (!role || !isCanonicalRole(role)) continue;
+      const key = `minstrel:${source.participantId}:${holder.participantId}`;
+      if (visiting.has(key)) { undetermined ??= "These Effects depend on each other: the Storyteller decides."; continue; }
+      const functioning = functions(source, new Set(visiting).add(key));
+      if (!functioning.known) { undetermined ??= functioning.reason; continue; }
+      if (functioning.value) return known(true);
+    }
+    return undetermined ? unknown(undetermined) : known(false);
+  };
+
   /** Impairment of `player`: any applicable impairment Effect -> impaired;
    * any unknown one -> unknown; none -> not impaired. */
   const impairedOf = (player: STPlayerRecord, visiting: Set<string>, kinds: readonly EffectSemantics[]): QueryAnswer<boolean> => {
@@ -420,6 +444,9 @@ export function createRulesQuery(game: StorytellerLobbyRecord, environment: Rule
       const drunk = gainedDrunk(player, visiting);
       if (!drunk.known) undetermined ??= drunk.reason;
       else if (drunk.value) return known(true);
+      const everyone = minstrelDrunk(player, visiting);
+      if (!everyone.known) undetermined ??= everyone.reason;
+      else if (everyone.value) return known(true);
     }
     for (const effect of player.effects) {
       const semantics = effectSemanticsOf(effect.type);
@@ -489,6 +516,12 @@ export function createRulesQuery(game: StorytellerLobbyRecord, environment: Rule
         effect.id, effect.type, effect.state, effect.sourceCharacter ?? null, sourceIdentity(effect.sourceParticipant),
         sortedKeys(effect.expiry), sortedKeys(effect.parameters), declarationOf(effect)])]];
     }),
+    // BM-4b: the Minstrel's fact makes every player drunk (derived), so the fact, its end and who is a Traveller are relevant while one is seated.
+    ...(Object.values(game.players).some((p) => !p.isEmpty && makesEveryoneDrunk(p.actualRole))
+      ? [[gameRuleFactActive(game, MINSTREL_EVERYONE_DRUNK), Object.keys(game.players).sort().flatMap((playerId) => {
+        const player = game.players[playerId];
+        return player && !player.isEmpty && player.participantId ? [[playerId, player.isTraveler]] : [];
+      })]] : []),
     // LS-2b: a row that protects neighbours reads every alignment too (a neighbour turning evil changes the answer). Appended only
     // while such a holder is seated, so every other game's stamp is byte-identical to before.
     ...(Object.values(game.players).some((p) => !p.isEmpty && lifeRuleReadsSeating(p.actualRole))
@@ -587,6 +620,7 @@ export function createRulesQuery(game: StorytellerLobbyRecord, environment: Rule
     abilityFunctions: (binding) => require(binding, (player) => functions(player, new Set())),
     noDashiiPoisoned: (binding) => require(binding, (player) => noDashiiPoison(player, new Set())),
     gainedAbilityDrunk: (binding) => require(binding, (player) => gainedDrunk(player, new Set())),
+    minstrelDrunk: (binding) => require(binding, (player) => minstrelDrunk(player, new Set())),
     protectedFrom: (binding, cause) => protection(binding, cause, false),
     deathOutcome: (binding, cause) => {
       const survives = survivesFirstDeath(self, binding, cause);

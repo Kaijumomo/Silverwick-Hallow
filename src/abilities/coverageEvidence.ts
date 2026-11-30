@@ -188,6 +188,9 @@ export const PARTIAL_SUPPORT: Readonly<Record<RoleId, readonly Piece[]>> = {
   mastermind: [
     { path: "src/stores/endGameEligibility.ts", what: "Game-end advisory: Demon dead but Mastermind alive, check before ending." },
   ],
+  minstrel: [
+    { path: "src/stores/minstrelDrunk.ts", what: "BM-4b: a Minion's death by execution, with a sober and healthy Minstrel alive, records ONE game-rule fact in the same commit (EVERYONE IS DRUNK, until dusk tomorrow); the Rules Query derives every other non-Traveller player's drunkenness from it, and it ends by itself when the Minstrel is dead, drunk, poisoned or changed. A Recluse or Spy executed (or a Minstrel whose sobriety is not recorded) is one Yes / No on the Day card. Placing the official token by hand records the same fact." },
+  ],
   pacifist: [
     { path: "src/abilities/characters/passiveRules.ts", what: "Life-rules Storyteller-choice row (LS-2d): BM-1a: the execution prompt on the nomination, voting and seat-menu screens asks only when a Pacifist could matter (alive, certainly working, executed player certainly good or unknown); the Storyteller decides, the gate never does. A drunk or poisoned Pacifist, or an evil executed player, never sees the question." },
   ],
@@ -289,6 +292,7 @@ export const TEST_EVIDENCE: Readonly<Record<RoleId, readonly string[]>> = {
   exorcist: ["src/abilities/characters/exorcist.test.ts"],
   pacifist: ["src/abilities/characters/bm1Pacifist.test.ts", "src/abilities/characters/lifeRulesTable.test.ts"],
   zombuul: ["src/abilities/characters/zombuul.test.ts", "src/stores/zombuulLife.test.ts", "src/abilities/characters/lifeRulesGateLs2.test.ts"],
+  minstrel: ["src/abilities/characters/minstrel.test.ts", "src/features/grimoire-v6/day/minstrelDay.test.tsx"],
   courtier: ["src/abilities/characters/courtier.test.ts", "src/features/grimoire-v6/night/port/courtierUi.v6.test.tsx"],
   grandmother: ["src/abilities/characters/grandmother.test.ts", "src/features/grimoire-v6/night/port/grandmotherUi.v6.test.tsx"],
   gossip: ["src/abilities/characters/gossip.test.ts", "src/features/grimoire-v6/day/gossipDay.test.tsx"],

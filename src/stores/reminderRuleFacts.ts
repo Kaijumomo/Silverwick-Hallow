@@ -1,4 +1,4 @@
-import { FANG_GU_ONCE } from "./gameRuleFactRegistry";
+import { FANG_GU_ONCE, MINSTREL_EVERYONE_DRUNK } from "./gameRuleFactRegistry";
 import type { GameRuleFactType } from "./types";
 
 /**
@@ -13,6 +13,9 @@ import type { GameRuleFactType } from "./types";
 const REMINDER_RULE_FACTS: readonly { sourceCharacter: string; label: string; type: GameRuleFactType }[] = [
   // The Fang Gu's ONCE: "If the Fang Gu chooses an Outsider (once only), they become an evil Fang Gu instead".
   { sourceCharacter: "fanggu", label: "Once", type: FANG_GU_ONCE },
+  // BM-4b (PO decision Q4 A, 2026-11-30): the Minstrel's EVERYONE IS DRUNK: "a Minion died by execution" happened outside the app (or its
+  // Storyteller says so). Recorded on a Day only; every other player but a Traveller is drunk from then until dusk tomorrow.
+  { sourceCharacter: "minstrel", label: "Everyone Is Drunk", type: MINSTREL_EVERYONE_DRUNK },
 ];
 
 /** The Game Rule Fact a hand-placed official token records, if any. */

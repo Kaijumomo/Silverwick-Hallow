@@ -14,6 +14,8 @@ import { haircutsTonight } from "@/abilities/characters/barber";
 import { demonVotedOn, flowergirlDay } from "@/abilities/characters/flowergirl";
 import { isCanonicalRole } from "@/data/canonical";
 import { ruleFactForReminder } from "@/stores/reminderRuleFacts";
+import { gameRuleFactActive } from "@/stores/gameRuleFacts";
+import { MINSTREL_EVERYONE_DRUNK } from "@/stores/gameRuleFactRegistry";
 import { effectForReminder, reminderEffectIntents } from "@/stores/reminderEffects";
 import { abnormalReasons } from "@/stores/abnormalMarks";
 import { gainedRoleOf, gainedTokenShownOf } from "@/stores/gainedAbility";
@@ -199,6 +201,15 @@ export function playerMarks(env: MarkEnv, player: STPlayerRecord): Mark[] {
     const source = officialNotationRole(player.actualRole, "Is The Philosopher") ?? registry.get(player.actualRole);
     marks.push({ key: "derived:philosopher-is", kind: "effect", label: "Is The Philosopher", title: `${source?.name ?? "Philosopher"}: Is The Philosopher`, src: source ? iconUrlFor(source) : "", size: ROLE_SIZE,
       removal: { type: "derived", reason: "This follows the Philosopher's choice. Undo the choice to remove it." } });
+  }
+  // BM-4b: the Minstrel's official EVERYONE IS DRUNK token, drawn from the game-rule fact on a living Minstrel's seat (PO ruling 2026-11-12: the
+  // fact is the record, no disc per seat). Still drawn while the Minstrel is drunk or poisoned (the Storyteller sees it; the app then honours no
+  // drunkenness). Not drawn twice when the Storyteller placed the token by hand: that reminder is the same fact.
+  if (player.actualRole === "minstrel" && isTrulyAlive(player) && gameRuleFactActive(game, MINSTREL_EVERYONE_DRUNK)
+    && !Object.values(game.players).some((other) => other.reminders.some((reminder) => reminder.sourceCharacter === "minstrel" && reminder.label === "Everyone Is Drunk"))) {
+    const source = officialNotationRole("minstrel", "Everyone Is Drunk") ?? registry.get("minstrel");
+    marks.push({ key: "derived:minstrel-everyone-drunk", kind: "effect", label: "Everyone Is Drunk", title: "Minstrel: Everyone Is Drunk", src: source ? iconUrlFor(source) : "", size: ROLE_SIZE,
+      removal: { type: "derived", reason: "This follows the execution. Undo the execution to take it back; it ends at dusk tomorrow." } });
   }
   // The Godfather's official DIED TODAY token: a dead Outsider whose death was during the Day the Godfather is acting on (this Day, or
   // the Day just ended once Night falls). Drawn from the Life Event Window, never stored, so Undo and reload need nothing.

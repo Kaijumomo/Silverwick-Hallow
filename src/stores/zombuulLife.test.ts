@@ -272,7 +272,7 @@ describe("BM-2a architecture: the truth readers are a pinned list", () => {
     "features/grimoire-v6/vm/board.tsx", "features/voting/VotingWorkspace.tsx",
     "rules/night/nightOrder.ts",
     "stores/deathResolution.ts", "stores/effectRegistry.ts" /* its name and OWN_PATH_ONLY only */, "stores/endGameEligibility.ts", "stores/gameRuleFactRegistry.ts", "stores/lifeResolution.ts",
-    "stores/lifeState.ts", "stores/mastermindFinalDay.ts", "stores/rulesQuery.ts", "stores/victoryEvidence.ts",
+    "stores/lifeState.ts", "stores/mastermindFinalDay.ts", "stores/minstrelDrunk.ts" /* BM-4b: the executed player and the Minstrel are read by TRUE life */, "stores/rulesQuery.ts", "stores/victoryEvidence.ts",
     // BM-2 follow-up (mechanical life): every check of the HOLDER'S OWN life reads the truth. Rules and ability layers:
     "abilities/characters/alhadikhia.ts", "abilities/characters/klutz.ts", "abilities/characters/moonchild.ts", "abilities/characters/sweetheart.ts",
     "abilities/invocation.ts", "rules/night/nightRules.ts", "stores/butlerReminders.ts", "stores/butlerSelection.ts", "stores/executionAdvice.ts",
