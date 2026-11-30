@@ -60,7 +60,7 @@ type GlobalStep = Extract<NightStep, { kind: "global" }>;
 // These are procedures performed ABOUT a character, not wakes of that player.
 const FIRST_NIGHT_ADMIN = new Set(["king", "marionette", "snitch", "magician", "poppygrower"]);
 const DEATH_CHECKS = new Set(["ravenkeeper", "sage", "barber", "sweetheart", "moonchild",
-  "grandmother", "banshee", "choirboy", "godfather", "gossip", "tinker", "hatter", "plaguedoctor", "farmer"]);
+  "grandmother", "banshee", "choirboy", "godfather", "gossip", "hatter", "plaguedoctor", "farmer"]);
 const COMPLEX_ABILITIES = new Set(["alchemist", "cannibal", "amnesiac", "boffin", "apprentice"]);
 /** SV-3a: a once-per-game wake that stops waking once used (the Philosopher wakes "each night" until they choose; SV-5b the Seamstress,
  * whose page says "remove their night token from the night sheet"). The night it is used, its row stays (done). */
@@ -213,6 +213,9 @@ export function computeNightOrder(
       continue;
     }
     if (!isFirstNight && roleId === "poppygrower" && !isDeceived) continue;
+    // BM-3a (PO decision 4 A): the Tinker has no night row and no card. "You might die at any time" is the Storyteller's own tap on the Tinker's
+    // seat (the radial item), so the printed night sheet's slot is not a step here.
+    if (roleId === "tinker" && canonical) continue;
     if (WAKES_UNTIL_USED.has(roleId) && canonical && player.abilityUsed
       && !context.nightProgress?.[`${context.day}:${participantStepKey(player.participantId, roleId)}`]) continue;
     // SV-1 (https://wiki.bloodontheclocktower.com/Juggler): "On your 1st day, publicly guess ... That night, you learn how many you got

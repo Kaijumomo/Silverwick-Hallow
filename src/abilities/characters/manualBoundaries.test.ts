@@ -1,52 +1,23 @@
 // @vitest-environment node
 // Phase 10F Slice 7 -- the verified-Manual / Setup-owned boundaries:
-// Tinker (matrix 14), Toymaker (matrix 16), Baron (matrix 17), and the other
+// Toymaker (matrix 16), Baron (matrix 17), and the other
 // deliberately Manual branches (Cult Leader vote, Pit-Hag Demon / Traveller).
 import { describe, expect, it } from "vitest";
-import { CANONICAL_ABILITY_SEMANTICS, resolveAbilitySemantics } from "@/abilities/semantics";
+import { CANONICAL_ABILITY_SEMANTICS } from "@/abilities/semantics";
 import { activeModifiers } from "@/abilities/modifiers";
 import { buildCoverageManifest } from "@/abilities/coverage";
 import { pathAbility } from "@/features/abilities/abilityUi";
-import { computeNightOrder } from "@/rules/night/nightOrder";
 import { evilInformationPolicy } from "@/rules/night/nightRules";
 import { INVOCATION_PATHS } from "@/abilities/invocation";
 import { TOYMAKER_ATTACK_MESSAGE } from "./modifierHooks";
 import { choiceId } from "./alhadikhia";
-import { bind, homebrewScript, patchPlayer, pick, plan, planned, proofEnv, proofGame, proofRegistry, proofScript, request, yes } from "@/test/proofFixtures";
-import { buildRegistry } from "@/data/roleRegistry";
+import { bind, patchPlayer, pick, plan, planned, proofEnv, proofGame, proofRegistry, request, yes } from "@/test/proofFixtures";
 import type { StorytellerLobbyRecord } from "@/stores/types";
 
 const at = (phase: "night" | "day", day: number) => ({ phase, day });
 
-describe("Tinker -- verified Manual, never a guided action", () => {
-  const g = proofGame(["tinker", "imp", "chef", "monk", "empath", "saint", "poisoner"], "night", 2);
-
-  it("has no descriptor; resolves as verifiedManual through the canonical ownership gate", () => {
-    expect(CANONICAL_ABILITY_SEMANTICS.has("tinker")).toBe(false);
-    expect(resolveAbilitySemantics("tinker", proofRegistry)).toMatchObject({ kind: "verifiedManual", note: expect.stringMatching(/protected Tinker cannot die/) });
-    // A homebrew reuse of the id inherits not even the reference text.
-    expect(resolveAbilitySemantics("tinker", buildRegistry(homebrewScript("tinker")))).toMatchObject({ kind: "homebrew" });
-  });
-
-  it("no path (Night Order, Day entry, Night trigger) offers it as a guided action, in any phase", () => {
-    for (const path of INVOCATION_PATHS) for (const moment of [at("night", 1), at("night", 2), at("day", 2)]) {
-      expect(pathAbility("tinker", proofRegistry, CANONICAL_ABILITY_SEMANTICS, path, moment), `${path} ${moment.phase}${moment.day}`).toMatchObject({ kind: "manual" });
-    }
-  });
-
-  it("a crafted guided request is refused; no automatic or random death", () => {
-    for (const [phase, path] of [["night", "nightOrder"], ["day", "dayEntry"], ["night", "nightTrigger"]] as const) {
-      const live = proofGame(["tinker", "imp", "chef"], phase, 2);
-      expect(plan(live, request(live, "p0", "tinker", {}, { invocationPath: path, withStep: path === "nightTrigger" }))).toMatchObject({ ok: false, code: "unsupported" });
-    }
-  });
-
-  it("its Night row (death check) shows the verified reference text with the Manual path", () => {
-    const row = computeNightOrder(g.players, g.seatOrder, proofScript, false, g).find((s) => s.kind === "player" && s.playerId === "p0");
-    expect(row).toBeDefined();
-    expect(pathAbility("tinker", proofRegistry, CANONICAL_ABILITY_SEMANTICS, "nightOrder", g)).toMatchObject({ kind: "manual", reason: expect.stringMatching(/Storyteller discretion/) });
-  });
-});
+// BM-3a: the Tinker is no longer verified Manual. It is a guided procedure (the Storyteller's own tap on its seat, through the shared death
+// gate): see tinker.test.ts. This block used to pin it as "never a guided action" and was changed on purpose.
 
 describe("Toymaker -- verified hook; skip history is never claimed", () => {
   const withToymaker = (g: StorytellerLobbyRecord) => ({ ...g, fabled: ["toymaker"] });

@@ -407,4 +407,6 @@ export const REVIEWED_INTERACTION_ROLES: ReadonlySet<string> = new Set([
   // BM-2: the Zombuul's first death is its life-rules row (a hidden life recorded by the Life planner, read by the truth readers through
   // isTrulyAlive); its attack goes through the shared Demon death gate; its wake reads the Day's deaths from the Life Event Window.
   "zombuul",
+  // BM-3a: the Tinker's death is the Storyteller's own tap on its seat, run through the shared death gate (cause "any"); no night row, no other effect.
+  "tinker",
 ]);

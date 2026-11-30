@@ -127,9 +127,9 @@ describe("10F architecture guards", () => {
 
   it("production semantics are EXACTLY the matrix-authorized guided proof / support characters (Slice 7)", () => {
     expect([...CANONICAL_ABILITY_SEMANTICS.keys()].sort()).toEqual(
-      ["alhadikhia", "barber", "cerenovus", "chef", "clockmaker", "cultleader", "devilsadvocate", "dreamer", "empath", "eviltwin", "exorcist", "fanggu", "flowergirl", "fortuneteller", "gambler", "godfather", "harlot", "imp", "innkeeper", "juggler", "klutz", "mathematician", "monk", "moonchild", "nodashii", "oracle", "philosopher", "pithag", "poisoner", "professor", "ravenkeeper", "sage", "sailor", "seamstress", "shabaloth", "slayer", "snakecharmer", "sweetheart", "towncrier", "undertaker", "vigormortis", "vortox", "witch", "zombuul"]);
+      ["alhadikhia", "barber", "cerenovus", "chef", "clockmaker", "cultleader", "devilsadvocate", "dreamer", "empath", "eviltwin", "exorcist", "fanggu", "flowergirl", "fortuneteller", "gambler", "godfather", "harlot", "imp", "innkeeper", "juggler", "klutz", "mathematician", "monk", "moonchild", "nodashii", "oracle", "philosopher", "pithag", "poisoner", "professor", "ravenkeeper", "sage", "sailor", "seamstress", "shabaloth", "slayer", "snakecharmer", "sweetheart", "tinker", "towncrier", "undertaker", "vigormortis", "vortox", "witch", "zombuul"]);
     // Negative proofs: Setup-owned, verified-Manual and dependency-only ids are never live semantics.
-    for (const id of ["baron", "tinker", "toymaker", "drunk", "scarletwoman"]) expect(CANONICAL_ABILITY_SEMANTICS.has(id), id).toBe(false);
+    for (const id of ["baron", "toymaker", "drunk", "scarletwoman"]) expect(CANONICAL_ABILITY_SEMANTICS.has(id), id).toBe(false);
   });
 });
 
@@ -160,7 +160,7 @@ describe("10F-AC-34: canonical coverage manifest", () => {
   });
 
   it("tracks the proof set, the Baron negative proof and Fabled/Loric scopes", () => {
-    const verifiedManual = ["tinker", "toymaker", "drunk"];
+    const verifiedManual = ["toymaker", "drunk"]; // BM-3a: the Tinker is a guided procedure now
     for (const id of PROOF_SET.filter((p) => p !== "baron")) {
       expect(manifest.find((e) => e.id === id), id).toMatchObject({ status: verifiedManual.includes(id) ? "verifiedManual" : "supported" });
     }

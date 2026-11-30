@@ -52,7 +52,7 @@ describe("publisher night-sheet golden procedures (pinned September 2026)", () =
     "minionInfo", "lunaticInfo:fixture-participant-lunatic", "demonInfo", "sailor", "courtier", "godfather", "devilsadvocate", "pukka", "grandmother", "chambermaid",
   ]));
   it("BMR other night: protection, choices, simulated Demon, real deaths, resurrection, information", () => expect(procedure(badMoonRising, false)).toEqual([
-    "sailor", "courtier", "innkeeper", "gambler", "devilsadvocate", "simulated:po", "lunaticTargets:fixture-participant-lunatic", "exorcist", "zombuul", "pukka", "shabaloth", "po", "assassin", "godfather", "gossip", "professor", "tinker", "moonchild", "grandmother", "chambermaid",
+    "sailor", "courtier", "innkeeper", "gambler", "devilsadvocate", "simulated:po", "lunaticTargets:fixture-participant-lunatic", "exorcist", "zombuul", "pukka", "shabaloth", "po", "assassin", "godfather", "gossip", "professor", "moonchild", "grandmother", "chambermaid",
   ]));
 });
 
