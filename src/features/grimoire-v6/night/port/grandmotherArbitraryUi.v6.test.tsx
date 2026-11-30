@@ -23,7 +23,7 @@ function Guide() { const g = store(s => s.game)!; return <ModernNightPanel game=
 const ROLES = ["pithag", "imp", "grandmother", "chef", "empath", "monk"];
 const tap = (id: string) => act(() => { pickSeatIfPicking(game(), id); });
 const alive = (id: string) => game().players[id]!.alive;
-const pickCharacter = (roleId: string) => { act(() => { const open = useV6Ui.getState().picker; if (open?.mode === "show") open.onPick(roleId); }); };
+const pickCharacter = (roleId: string) => { act(() => { const open = useV6Ui.getState().picker; if (open?.mode === "show") open.onPick?.(roleId); }); };
 const pill = (name: string) => screen.getByRole("button", { name });
 
 function table(over: (g: StorytellerLobbyRecord) => StorytellerLobbyRecord = (g) => g): StorytellerLobbyRecord {
