@@ -51,12 +51,15 @@ export function GrandmotherNightAction({ game, registry, step, visible, resolved
   const show = () => {
     const current = useStorytellerStore.getState().game;
     if (!live.current.visible || usePrivacyStore.getState().enabled || !current || current !== live.current.game) { flash("The game changed. Tap the token again."); return; }
+    // Browser-check fix: commit the step first and open the reveal after it, so the reveal captures the committed game. Opened before,
+    // the commit changed the game under it and the player view showed "Information changed".
+    if (!resolved) {
+      const result = useStorytellerStore.getState().setNightStepStatus(game.day, step.stepKey, "done", captureCharacterActionContext());
+      if (!result.ok) { flash(result.message); return; }
+      onResolved(useStorytellerStore.getState().game!);
+    }
     const stale = presentCharacter("Your Grandchild", role.id);
-    if (stale) { report(stale); return; }
-    if (resolved) return;
-    const result = useStorytellerStore.getState().setNightStepStatus(game.day, step.stepKey, "done", captureCharacterActionContext());
-    if (!result.ok) { flash(result.message); return; }
-    onResolved(useStorytellerStore.getState().game!);
+    if (stale) report(stale);
   };
   const name = nameOf(link.grandmother.name, link.grandmother.seat);
   return <div className="gv-choice">

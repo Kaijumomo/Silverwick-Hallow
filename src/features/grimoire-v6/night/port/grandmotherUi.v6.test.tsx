@@ -11,6 +11,7 @@ import { usePrivacyStore } from "@/stores/privacyStore";
 import { useSessionRuntime } from "@/firebase/storytellerSync";
 import { participantStepKey } from "@/stores/nightProgress";
 import { useTargetPicker } from "@/features/abilities/abilityUi";
+import { infoContextCurrent } from "@/features/info/infoCommands";
 import { useInfoShow } from "@/features/grimoire-v6/info/showStore";
 import { applyEffectPlan, planEffectTransaction } from "@/stores/effectResolution";
 import { grandchildIntents } from "@/stores/grandchildPair";
@@ -56,6 +57,8 @@ it("showing the token opens the player-safe reveal and completes the step in the
   fireEvent.click(token());
   expect(useV6Ui.getState().show).toMatchObject({ kind: "char", roleId: "chef" });
   expect(game().nightProgress[`1:${stepKey(game())}`]?.status).toBe("done");
+  // Browser-check fix: the reveal still matches the committed game (not "Information changed").
+  expect(infoContextCurrent(useInfoShow.getState().current!.context)).toBe(true);
   expect(screen.getByText("Completed")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
   expect(store.getState().undoStack).toHaveLength(1);

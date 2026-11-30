@@ -73,14 +73,16 @@ export function EvilTwinNightAction({ game, registry, step, visible, resolved, o
   // PO decision (2026-11-30): the Completed pill appears right after BOTH Twin tokens have been shown, so there is no Done button.
   const show = (which: "good" | "evil", roleId: string) => {
     if (!safe()) { flash("The game changed. Tap the token again."); return; }
-    const stale = presentCharacter("This Character", roleId);
-    if (stale) { report(stale); return; }
     shown.current.add(which);
-    if (resolved || shown.current.size < 2) return;
-    const result = useStorytellerStore.getState().setNightStepStatus(game.day, step.stepKey, "done", actionContext);
-    if (!result.ok) { flash(result.message); return; }
-    shown.current.clear();
-    onResolved(useStorytellerStore.getState().game!);
+    if (!resolved && shown.current.size >= 2) {
+      const result = useStorytellerStore.getState().setNightStepStatus(game.day, step.stepKey, "done", actionContext);
+      if (!result.ok) { flash(result.message); shown.current.delete(which); return; }
+      shown.current.clear();
+      onResolved(useStorytellerStore.getState().game!);
+    }
+    // The reveal is opened after any commit, so it captures the committed game (opened before, the commit made it show "Information changed").
+    const stale = presentCharacter("This Character", roleId);
+    if (stale) report(stale);
   };
   return <div className="gv-choice">
     <hr className="gv-choice-divider" />

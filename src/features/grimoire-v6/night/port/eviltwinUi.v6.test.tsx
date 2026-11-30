@@ -11,6 +11,7 @@ import { usePrivacyStore } from "@/stores/privacyStore";
 import { useSessionRuntime } from "@/firebase/storytellerSync";
 import { participantStepKey } from "@/stores/nightProgress";
 import { pickSeatIfPicking, useTargetPicker } from "@/features/abilities/abilityUi";
+import { infoContextCurrent } from "@/features/info/infoCommands";
 import { useInfoShow } from "@/features/grimoire-v6/info/showStore";
 import { applyEffectPlan, planEffectTransaction } from "@/stores/effectResolution";
 import { goodTwinIntents, twinMarkers, twinPairOf } from "@/stores/twinPair";
@@ -69,6 +70,8 @@ it("there is no Done button; showing the first token leaves the step open, showi
   act(() => { useV6Ui.getState().set({ show: null }); });
   fireEvent.click(screen.getByRole("button", { name: "Wake Player 0: This Character" }));
   expect(game().nightProgress[`1:${stepKey(game())}`]?.status).toBe("done");
+  // Browser-check fix: the reveal still matches the committed game (not "Information changed").
+  expect(infoContextCurrent(useInfoShow.getState().current!.context)).toBe(true);
   expect(store.getState().undoStack).toHaveLength(1);
   cleanup();
   useShellStore.getState().setNightCursor({ day: 1, stepKey: stepKey(game()) });
