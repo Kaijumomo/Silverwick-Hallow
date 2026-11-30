@@ -334,7 +334,7 @@ function gainedSteps(seated: (STPlayerRecord & { participantId: string })[], reg
       advisory += " Impaired: simulate the procedure as appropriate; do not apply a functioning ability or assume truthful information.";
     out.push({ player, step: {
       kind: "player", stepKey: participantStepKey(player.participantId, gained), playerId: player.id, participantId: player.participantId,
-      playerName: player.name, seat: player.seat, alive: player.alive,
+      playerName: player.name, seat: player.seat, alive: isTrulyAlive(player),
       effectiveRoleId: gained, effectiveRoleName: role.name, roleType: role.type, prompt, reminder: role.ability ?? "", order, advisory,
       isDeceived: false, actualRoleId: player.actualRole, actualRoleName: own.name, shownRoleId: gained, gainedFrom: player.actualRole,
     } });

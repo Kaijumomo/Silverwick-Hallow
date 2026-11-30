@@ -7,6 +7,7 @@ import { applyLifePlan, planLifeTransaction } from "@/stores/lifeResolution";
 import { HIDDEN_LIFE, hasHiddenLife, isTrulyAlive } from "@/stores/lifeState";
 import { projectLobbyToPublic, projectLobbyToSelfEnvelopeMap } from "@/stores/projections";
 import { mayorBounceApplies, townsfolkInformationFalse } from "./characters/passiveRules";
+import { scarletWomanSuccession } from "./characters/scarletWoman";
 import { regurgitable } from "./characters/shabaloth";
 import { BARBER_PLAYERS, haircutsTonight } from "./characters/barber";
 import { participantStepKey } from "@/stores/nightProgress";
@@ -160,10 +161,18 @@ describe("the same selector reaches every character whose ability needs its hold
     const dead = reallyDeadAs("bureaucrat", others, "night");
     expect(bureaucratActionEligibility(dead, bind(dead, "p0"), env).known).toBe(false);
   });
-  it("the Night order: a Lunatic who lives on is woken, a really dead one is not", () => {
-    const rows = (g: StorytellerLobbyRecord) => computeNightOrder(g.players, g.seatOrder, proofScript, false, g).flatMap((step) => step.kind === "player" && step.playerId === "p0" ? [step.effectiveRoleId] : []);
-    expect(rows(hiddenAs("poisoner", others, "night"))).toContain("poisoner");
-    expect(rows(reallyDeadAs("poisoner", others, "night"))).not.toContain("poisoner");
+  it("Scarlet Woman: one who lives on takes over when the Demon dies with five or more alive at the table", () => {
+    const roles: RoleId[] = ["imp", "chef", "slayer", "monk", "saint", "empath"];
+    const g = hiddenAs("scarletwoman", roles);
+    expect(Object.values(g.players).filter((p) => p.alive).length).toBe(6);
+    expect(scarletWomanSuccession(proofQuery(g), bind(g, "p1"))).toMatchObject({ kind: "successor", target: bind(g, "p0") });
+    const dead = reallyDeadAs("scarletwoman", roles);
+    expect(scarletWomanSuccession(proofQuery(dead), bind(dead, "p1"))).toEqual({ kind: "none" });
+  });
+  it("the Night order: a Lunatic who lives on is handled, a really dead one is not", () => {
+    const keys = (g: StorytellerLobbyRecord) => computeNightOrder(g.players, g.seatOrder, proofScript, false, g).map((step) => step.stepKey).filter((key) => key.startsWith("lunaticTargets"));
+    expect(keys(hiddenAs("lunatic", others, "night"))).toHaveLength(1);
+    expect(keys(reallyDeadAs("lunatic", others, "night"))).toHaveLength(0);
   });
   it("a reloaded game keeps the hidden life and the new character together", () => {
     const g = hiddenAs("slayer", others);

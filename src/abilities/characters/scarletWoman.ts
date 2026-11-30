@@ -30,7 +30,8 @@ export function scarletWomanSuccession(query: RulesQuery, target: ParticipantBin
   // check C2: a Zombuul who already registers as dead is not counted).
   const living = Object.values(query.game.players).filter(p => !p.isEmpty && p.participantId && (p.alive || (p.id === dying.id && dying.alive)) && !p.isTraveler);
   if (living.length < 5) return { kind: "none" };
-  const women = living.filter(p => p.actualRole === "scarletwoman");
+  // The Scarlet Woman's OWN life is the mechanical one: one who registers as dead but lives on (a hidden life) can still take over.
+  const women = Object.values(query.game.players).filter(p => !p.isEmpty && p.participantId && !p.isTraveler && isTrulyAlive(p) && p.actualRole === "scarletwoman");
   if (!women.length) return { kind: "none" };
   // BM-2 (PO 2026-11-12 17:22Z): the Zombuul's first death only registers: no Demon dies, so the Scarlet Woman stays a Minion.
   const first = livesOn !== undefined ? { known: true as const, value: livesOn } : livesOnAfterDeath(query, target);
@@ -51,7 +52,7 @@ export function scarletWomanSuccession(query: RulesQuery, target: ParticipantBin
         !query.effectApplies({ playerId: player.id, participantId: player.participantId! }, effect).known))
       return manual("A character or effect has unverified Scarlet Woman succession interactions.");
   }
-  if (living.filter(p => query.roleOf(p.actualRole)?.type === "demon").length !== 1)
+  if (Object.values(query.game.players).filter(p => !p.isEmpty && p.participantId && !p.isTraveler && isTrulyAlive(p) && query.roleOf(p.actualRole)?.type === "demon").length !== 1)
     return manual("Succession with multiple living Demons requires Storyteller judgment.");
   const gate = query.modifierGate("scarletwoman", ["death", "role"]);
   if (gate.kind !== "clear") return manual("A rule affecting succession requires Storyteller judgment.");
