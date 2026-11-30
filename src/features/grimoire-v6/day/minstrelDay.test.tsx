@@ -44,7 +44,7 @@ it("a Recluse executed and dead: the Day card asks one Yes / No (optional: no Da
   execute("p4");
   expect(facts()).toEqual([]);
   openDay();
-  expect(screen.getByText(/may have registered as a Minion\. Did a Minion die\?/)).toBeInTheDocument();
+  expect(screen.getByText(/^Did a Minion die\? .* may have registered as a Minion\./)).toBeInTheDocument();
   expect(within(answers()!).getAllByRole("button").map((b) => b.textContent)).toEqual(["Yes", "No"]);
   expect(badge()).toBeNull();
 });

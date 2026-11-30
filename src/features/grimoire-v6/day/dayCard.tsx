@@ -89,7 +89,7 @@ export function dayVisitRows(ctx: V6Ctx): DayActionRow[] {
   const minstrel = minstrelRow(ctx);
   if (minstrel) {
     const def = registry.get("minstrel");
-    rows.push({ key: "minstrel", name: def?.name ?? "minstrel", img: def ? iconUrlFor(def) : "", text: `${minstrel.executed} was executed and died. ${minstrel.reason} Did a Minion die?`, status: "", button: "", act: () => {},
+    rows.push({ key: "minstrel", name: def?.name ?? "minstrel", img: def ? iconUrlFor(def) : "", text: `Did a Minion die? ${minstrel.executed} was executed and died. ${minstrel.reason}`, status: "", button: "", act: () => {},
       answersLabel: `Minstrel: did a Minion die by execution?`, answers: [
         { label: "Yes", act: () => answerMinstrel(ctx, true) },
         { label: "No", act: () => answerMinstrel(ctx, false) },
