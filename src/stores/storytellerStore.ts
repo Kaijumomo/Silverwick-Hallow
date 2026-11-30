@@ -9,6 +9,8 @@ import { dealtIdentity, isInitialRevealComplete, needsShownIdentity } from "./id
 import { manualEffectId } from "./effects";
 import { redHerringSetup, RED_HERRING_EFFECT } from "@/rules/setup/redHerringSetup";
 import { twinSetup } from "@/rules/setup/twinSetup";
+import { grandmotherSetup } from "@/rules/setup/grandmotherSetup";
+import { grandchildIntents } from "./grandchildPair";
 import { goodTwinIntents } from "./twinPair";
 import { cloneOwned, historyId, type MutationContext, sameSnapshot } from "./history";
 import {
@@ -514,6 +516,8 @@ export type StorytellerStore = {
   setSetupRedHerring: (target: EffectParticipantBinding, actionContext?: CharacterActionContext) => EffectCommandResult;
   /** SV-4c: the Evil Twin's Good Twin, chosen while setting up (the Red Herring's pattern): one source-free TWIN Effect naming the Evil Twin. */
   setSetupGoodTwin: (target: EffectParticipantBinding, actionContext?: CharacterActionContext) => EffectCommandResult;
+  /** BM-3c: the Grandmother's Grandchild, chosen while preparing the first night (one source-free GRANDCHILD Effect). */
+  setSetupGrandchild: (target: EffectParticipantBinding, actionContext?: CharacterActionContext) => EffectCommandResult;
   // --- Pre-Reveal Setup refinement (Phase 9 Setup finalization B3) -------
   // Administration of the private Deal only — available strictly between a
   // completed initial Deal and a completed initial Reveal (see
@@ -1764,6 +1768,26 @@ export const useStorytellerStore = create<StorytellerStore>()(
           return { ok: false, code: "invalid", message: "Choose a seated player of the opposing alignment who is not a Traveller." };
         // One pair per game: any earlier TWIN marker (a redeal changed who the Evil Twin is) moves with this choice, in the same commit.
         const chosen = goodTwinIntents(game, preparation.evilTwin, target);
+        if (!chosen.ok) return { ok: false, code: "invalid", message: chosen.message };
+        return get().resolveEffects({ intents: chosen.intents }, actionContext);
+      },
+
+      setSetupGrandchild: (target, actionContext) => {
+        const state = get();
+        const refusal = characterActionRefusal(state, actionContext);
+        if (refusal) return { ok: false, code: "stale", message: refusal };
+        const game = state.game!;
+        if (game.phase !== "setup" || game.day !== 0 || !isPostDeal(game))
+          return { ok: false, code: "invalid", message: "Prepare the Grandchild after dealing roles during initial setup." };
+        const script = selectScriptById(state, game.scriptId);
+        const preparation = grandmotherSetup(selectSetupContext(game, script));
+        if (!preparation.required || !preparation.grandmother || preparation.status !== "missing")
+          return { ok: false, code: "invalid", message: "Use Undo or the existing effect controls to correct the Grandchild." };
+        if (!preparation.eligible.some(player => player.playerId === target?.playerId && player.participantId === target?.participantId))
+          return { ok: false, code: "invalid", message: "Choose a seated good Townsfolk or Outsider who is not a Traveller." };
+        const registry = selectSetupContext(game, script).registry;
+        // One Grandchild per game: any earlier GRANDCHILD marker (a redeal changed who the Grandmother is) moves with this choice, in the same commit.
+        const chosen = grandchildIntents(game, preparation.grandmother, target, (roleId) => registry?.get(roleId)?.type);
         if (!chosen.ok) return { ok: false, code: "invalid", message: chosen.message };
         return get().resolveEffects({ intents: chosen.intents }, actionContext);
       },

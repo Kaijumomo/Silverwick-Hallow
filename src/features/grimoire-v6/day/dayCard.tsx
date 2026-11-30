@@ -10,6 +10,7 @@ import { startSweetheartChoice, sweetheartAwaitingChoice } from "./sweetheart";
 import { klutzAwaitingChoice, startKlutzChoice } from "./klutz";
 import { ARTIST_ANSWERS, answerArtist, artistMayAsk, markSavantTold, savantMayVisit, savantToldToday, visitFalseInformation } from "./privateVisit";
 import { jugglerMayGuess, jugglerToday, markJugglerDone, startJugglerGuess } from "./juggler";
+import { answerGossip, gossipAnswer, gossipMayAnswer } from "./gossip";
 import type { STPlayerRecord } from "@/stores/types";
 import { isMastermindFinalDay } from "@/stores/mastermindFinalDay";
 
@@ -42,7 +43,7 @@ export function dayActionRows(ctx: V6Ctx): DayActionRow[] {
 }
 
 /**
- * SV-5 part 2a: the optional private visits (the Artist's question, the Savant's visit), in seat order, in the same row markup. They are NOT in
+ * SV-5 part 2a: the optional private visits (the Artist's question, the Savant's visit, BM-3b the Gossip's statement), in seat order, in the same row markup. They are NOT in
  * dayActionRows, so they never raise the Day button's "!" (PO Q12 A): an optional visit must not nag all game.
  */
 export function dayVisitRows(ctx: V6Ctx): DayActionRow[] {
@@ -62,6 +63,16 @@ export function dayVisitRows(ctx: V6Ctx): DayActionRow[] {
       const told = savantToldToday(game, player!);
       rows.push({ ...base(player!, "savant", `${player!.name || "The Savant"} may learn 2 things: 1 true, 1 false`),
         ...(told ? { done: "Told today" } : { answersLabel: `Savant, ${player!.name || `seat ${player!.seat + 1}`}: today's visit`, answers: [{ label: "Told today", act: () => markSavantTold(ctx, player!) }] }) });
+    }
+    // BM-3b (PO decision 5 A): the Gossip's statement of the Day: True or False, one answer per Day, then the done pill until the Day ends.
+    if (gossipMayAnswer(ctx, player)) {
+      const said = gossipAnswer(ctx, player);
+      const def = registry.get("gossip");
+      rows.push({ key: `gossip:${player.id}`, name: def?.name ?? "gossip", img: def ? iconUrlFor(def) : "", text: `${player.name || "The Gossip"} may make a public statement`, status: "", button: "", act: () => {},
+        ...(said ? { done: said === "true" ? "True" : "False" } : { answersLabel: `Gossip, ${player.name || `seat ${player.seat + 1}`}: was the statement true?`, answers: [
+          { label: "True", act: () => answerGossip(ctx, player, true) },
+          { label: "False", act: () => answerGossip(ctx, player, false) },
+        ] }) });
     }
     // SV-5f: the Juggler's first-Day guesses: "Guesses N of 5", Guess and Done; once Done, the Completed pill until the Day ends.
     if (jugglerMayGuess(ctx, game, player)) {

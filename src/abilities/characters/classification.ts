@@ -10,8 +10,6 @@ import type { RoleId } from "@/stores/types";
  * inherits nothing -- not even the reference text.
  */
 export const VERIFIED_MANUAL: ReadonlyMap<RoleId, string> = new Map([
-  // Matrix Section 14.
-  ["tinker", "Verified Manual: Storyteller discretion IS the Tinker's mechanic -- they might die at any time. Record it with Resolve manually / unmodeled interaction -> Death. A protected Tinker cannot die from this ability: check protection yourself (the Manual path does not). Never random; avoid a game-ending Tinker death (official guidance)."],
   // Matrix Section 16 (Fabled -- no participant; its hook is in modifierHooks.ts).
   ["toymaker", "Verified Manual (no wake of its own): the Demon may choose not to attack and must do so at least once per game. Record the skip under Game rule facts when it happens; until then a Demon attack asks for your judgment (Silverwick never decides whether an attack would end the game). Evil players get normal starting information."],
   // Matrix Section 8: the Drunk has no ability of its own.

@@ -92,7 +92,7 @@ describe("Slice 7 guards: authority boundaries", () => {
   });
 
   it("Baron (Setup-owned) and the verified-Manual characters are never live semantics", () => {
-    for (const id of ["baron", "tinker", "toymaker", "drunk"]) {
+    for (const id of ["baron", "toymaker", "drunk"]) {
       expect(CANONICAL_ABILITY_SEMANTICS.has(id), id).toBe(false);
       expect(VERIFIED_DESCRIPTORS.some((d) => d.roleId === id), id).toBe(false);
     }

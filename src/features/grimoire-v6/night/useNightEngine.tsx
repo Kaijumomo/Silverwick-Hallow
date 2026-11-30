@@ -249,6 +249,8 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
   const dreamerTurn = !!eligible && current?.kind === "player" && !current.gainedFrom && current.effectiveRoleId === "dreamer" && ability?.kind === "guided";
   // SV-4c: the Evil Twin's reveals and Good Twin choice are made on the Night card (EvilTwinNightAction), never in the workspace.
   const twinTurn = !!eligible && current?.kind === "player" && !current.gainedFrom && current.effectiveRoleId === "eviltwin" && ability?.kind === "guided";
+  // BM-3c: the Grandmother's Night 1 reveal (the Grandchild's token) is made on the Night card (GrandmotherNightAction), never in the workspace.
+  const grandmotherTurn = !!eligible && current?.kind === "player" && !current.gainedFrom && current.effectiveRoleId === "grandmother" && ability?.kind === "guided";
   const owner = current ? `night-guide:${game.code}:${game.day}:${current.stepKey}` : "night-guide";
   const live = useRef({ visible, current, game, successorChoice });
   live.current = { visible, current, game, successorChoice };
@@ -634,7 +636,7 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
     if (!visible) { ui.set({ panel: "night" }); return; }
     lastRequest.current = actionRequest;
     if (resolved) return;
-    if (direct || bureaucrat || inlineInformation || barberTurn || philosopherTurn || dreamerTurn || twinTurn) setPaused(false); else if (!workspace) openWorkspace();
+    if (direct || bureaucrat || inlineInformation || barberTurn || philosopherTurn || dreamerTurn || twinTurn || grandmotherTurn) setPaused(false); else if (!workspace) openWorkspace();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actionRequest, visible, active]);
 
@@ -690,7 +692,7 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
 
   return {
     active, visible, work, steps, unfinished, pos, current, currentIndex, positionIndex, resolved, actor, role, ability, query,
-    eligible, direct, canTarget, question, answerQuestion, skipReason, settled, moonchildChoice, regurgitation, needed, picks, guessFor, cerenovusChoice, pitHagChoice, arbitraryNight, pitHagSource, arbitraryMode, setArbitraryMode, inlineInformation, preparedInformation, butlerTurn, barberTurn, philosopherTurn, dreamerTurn, twinTurn, bureaucrat, manual, manualRavenkeeper, correction,
+    eligible, direct, canTarget, question, answerQuestion, skipReason, settled, moonchildChoice, regurgitation, needed, picks, guessFor, cerenovusChoice, pitHagChoice, arbitraryNight, pitHagSource, arbitraryMode, setArbitraryMode, inlineInformation, preparedInformation, butlerTurn, barberTurn, philosopherTurn, dreamerTurn, twinTurn, grandmotherTurn, bureaucrat, manual, manualRavenkeeper, correction,
     workspace, setWorkspace, setPaused, error, setError, success, successorChoice, tapRuling: pendingRuling, answerTapRuling, picker, refused, owner, actionContext,
     navigate, gotoCheckpoint, prev, next, beginDay, openWorkspace, openTrigger, requireManual, finish,
   };

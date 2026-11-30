@@ -13,6 +13,7 @@ import { isCanonicalRole } from "@/data/canonical";
 import { observerRegistrationDecision, passiveRegistrationOptions, TEA_LADY_REGISTRATION_FACTS } from "@/abilities/characters/passiveRules";
 import { redHerringSetup } from "@/rules/setup/redHerringSetup";
 import { twinSetup } from "@/rules/setup/twinSetup";
+import { grandmotherSetup } from "@/rules/setup/grandmotherSetup";
 import { FIRST_INFORMATION_CHARACTERS, informationCategory } from "@/features/setup/FirstInformationPreparation";
 import { selectSetupContext, type SetupContext } from "@/rules/setup/setupContext";
 import type { PlayerId, PreparedInformationCharacter, RoleDef, Script, STPlayerRecord, StorytellerLobbyRecord } from "@/stores/types";
@@ -128,6 +129,22 @@ export function buildPrepTasks(game: StorytellerLobbyRecord, script: Script | un
       open: twin.status === "missing", actLabel: "Choose",
       act: () => startPrep("goodtwin", "eviltwin"),
       undo: () => flash("The Good Twin is fixed once chosen. Use Undo to take it back."),
+    });
+  }
+
+  // BM-3c: the Grandmother's Grandchild ("While preparing the first night, choose the Grandchild by marking any good character with the GRANDCHILD
+  // reminder"): a good Townsfolk or Outsider (PO decision 1 A). The Grandchild is never told.
+  const grandchild = grandmotherSetup(context);
+  if (grandchild.required) {
+    const grandmother = grandchild.grandmother ? game.players[grandchild.grandmother.playerId] : undefined;
+    const chosen = grandchild.target ? game.players[grandchild.target.playerId] : undefined;
+    tasks.push({
+      key: "grandchild", roleId: "grandmother", roleName: nameOf("grandmother"), who: grandmother ? seatName(game, grandmother.id) : "", img: iconOf("grandmother"), type: "townsfolk",
+      done: grandchild.status === "ready", req: true,
+      sub: grandchild.status === "ready" ? `Grandchild: ${chosen?.name || "selected player"}` : grandchild.status === "missing" ? "Required · choose a good Townsfolk or Outsider as the Grandchild" : `Required · ${grandchild.message}`,
+      open: grandchild.status === "missing", actLabel: "Choose",
+      act: () => startPrep("grandchild", "grandmother"),
+      undo: () => flash("The Grandchild is fixed once chosen. Use Undo to take it back."),
     });
   }
 
@@ -315,6 +332,15 @@ export function commitPrep(): void {
     ui().set({ prepEdit: null });
     return;
   }
+  if (edit.key === "grandchild") {
+    if (!edit.a) { flash("Tap a good Townsfolk or Outsider for the Grandchild."); return; }
+    const target = game.players[edit.a];
+    if (!target?.participantId) return;
+    const result = state.setSetupGrandchild({ playerId: target.id, participantId: target.participantId }, captureCharacterActionContext());
+    if (!result.ok) { flash(result.message ?? "The setup changed. Choose again."); return; }
+    ui().set({ prepEdit: null });
+    return;
+  }
   if (edit.key.startsWith("fakeherring:")) {
     const holderOwner = game.players[edit.key.slice("fakeherring:".length)];
     const target = edit.a ? game.players[edit.a] : undefined;
@@ -358,6 +384,12 @@ export function prepTap(id: PlayerId): boolean {
   if (edit.key === "goodtwin") {
     const eligible = twinSetup(selectSetupContext(game, scriptOf(game) ?? undefined)).eligible;
     if (!eligible.some((player) => player.playerId === id)) { flash("Choose a good player, who is not the Evil Twin or a Traveller, for the Good Twin."); return true; }
+    ui().set({ prepEdit: { ...edit, a: id } });
+    return true;
+  }
+  if (edit.key === "grandchild") {
+    const eligible = grandmotherSetup(selectSetupContext(game, scriptOf(game) ?? undefined)).eligible;
+    if (!eligible.some((player) => player.playerId === id)) { flash("Choose a good Townsfolk or Outsider, who is not the Grandmother or a Traveller, for the Grandchild."); return true; }
     ui().set({ prepEdit: { ...edit, a: id } });
     return true;
   }

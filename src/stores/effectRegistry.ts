@@ -90,6 +90,8 @@ const DEFINITIONS: Record<string, EffectDefinition> = {
     description: "The Cerenovus's choice: mad about being a character through tomorrow and the next night, while the Cerenovus functions. The Storyteller judges whether they tried." },
   twin: { type: "twin", label: "Twin", indicator: "marked",
     description: "The Evil Twin's other Twin, chosen by the Storyteller. Whether the pair stands is read from the two players' alignments; the reminder never moves by itself." },
+  grandchild: { type: "grandchild", label: "Grandchild", indicator: "marked",
+    description: "The Grandmother's Grandchild, chosen by the Storyteller before the first night. It names the Grandmother; the Grandchild is never told. If the Demon kills them, the Grandmother dies too. The reminder never moves by itself." },
   jugglerGuess: { type: "jugglerGuess", label: "Juggler's guess", indicator: "marked",
     description: "One of the Juggler's first-Day guesses: a player and a character, and whether it was correct when made. A correct one draws the official CORRECT token." },
   jugglerGuessesDone: { type: "jugglerGuessesDone", label: "Juggler's guesses done", indicator: "marked",

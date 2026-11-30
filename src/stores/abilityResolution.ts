@@ -99,7 +99,9 @@ export type AbilityInformationValue =
   | { requirementId: string; kind: "player"; participants: ParticipantBinding[] };
 
 export type AbilityOperation =
-  | { domain: "life"; intents: readonly AbilityLifeIntent[] }
+  /** BM-3d: `source` -- the character and player a death in THIS operation is recorded under, when it is not the acting character's: the
+   * Grandmother's linked death names the Grandmother (not the Demon) as its cause, so a Sage who dies this way does not wake. */
+  | { domain: "life"; intents: readonly AbilityLifeIntent[]; source?: { character: RoleId; participant: ParticipantBinding } }
   | { domain: "effect"; intents: readonly EffectIntent[] }
   | { domain: "reminder"; intents: readonly ReminderIntent[] }
   | { domain: "role"; intents: readonly RoleIntent[] }
@@ -522,7 +524,9 @@ export function composeAbilityOutcome(
         }
         // SV-1a: a guided death records the character whose ability caused it, and that player, on the death's existing provenance
         // (no new field), so a later trigger can tell a Demon's kill from any other death. A manual resolution records none.
-        const lifeContext = guidedDeathContext(operation.intents, options);
+        const lifeContext = operation.source && isBinding(operation.source.participant) && typeof operation.source.character === "string"
+          ? { ...(context ?? {}), provenance: { ...(context?.provenance ?? {}), sourcePlayer: operation.source.participant.playerId, sourceCharacter: operation.source.character } }
+          : guidedDeathContext(operation.intents, options);
         const result = planLifeTransaction(working, { intents, resolutionId, ...(lifeContext ? { context: lifeContext } : {}) }, ids.life, environment);
         if (!result.ok) return domainRefusal("life", result);
         const next = result.changed ? applyLifePlan(working, result.plan) : working;

@@ -11,6 +11,7 @@ import type { AbilityDescriptor, AbilityEvaluation, AbilityEvaluationContext } f
 import { CONCEALED_MODES } from "./pithag";
 import { scarletWomanSuccession } from "./scarletWoman";
 import { answerOf, ask, deathAttempt, firstParticipant, lifeOperation, nameOf, nothing, requireLivingActor, survivedOutcome, tokenOutcome, deathOf } from "./shared";
+import { grandmotherFollows } from "./grandmotherRider";
 
 /**
  * Fang Gu -- GUIDED (SV-2b, Sects & Violets). https://wiki.bloodontheclocktower.com/Fang_Gu (saved revision 3175)
@@ -83,7 +84,11 @@ export const FANG_GU: AbilityDescriptor = {
     const kill = (): AbilityEvaluation => {
       const succession = scarletWomanSuccession(query, target);
       if (succession.kind !== "none") return { kind: "unsupported", message: succession.kind === "manual" ? succession.reason : "A Scarlet Woman succession for this Demon is not modeled -- resolve manually." };
-      return tokenOutcome(context, "fanggu", [lifeOperation([deathOf(target, death)])]);
+      // BM-3d: the Grandmother of a killed Grandchild dies too, in this same plan (the shared rider; architecture-pinned).
+      const rider = grandmotherFollows(context, target, death);
+      if (rider.kind === "ask") return ask(rider.message, rider.requirement);
+      if (rider.kind === "unsupported") return { kind: "unsupported", message: rider.message };
+      return tokenOutcome(context, "fanggu", [lifeOperation([deathOf(target, death)]), ...rider.operations]);
     };
     const once = query.gameRuleFact(FANG_GU_ONCE);
     if (!once.known) return { kind: "unsupported", message: once.reason };
@@ -108,8 +113,13 @@ export const FANG_GU: AbilityDescriptor = {
     if (own.kind === "survives") {
       return { kind: "unsupported", message: `${nameOf(context, context.actor.binding)} cannot die tonight, so the Fang Gu's jump is your ruling: resolve it by hand.${PLACE_ONCE}` };
     }
+    // BM-3d: the jumping Fang Gu's own death is a Demon's kill like any other: were they marked as a Grandchild, their Grandmother follows.
+    const rider = grandmotherFollows(context, context.actor.binding, own);
+    if (rider.kind === "ask") return ask(rider.message, rider.requirement);
+    if (rider.kind === "unsupported") return { kind: "unsupported", message: rider.message };
     const operations: AbilityOperation[] = [
       lifeOperation([{ kind: "death", target: context.actor.binding }]),
+      ...rider.operations,
       { domain: "role", intents: toldRoleChangeIntents(victim, "fanggu", null) },
     ];
     if (victim.actualAlignment !== "evil") operations.push({ domain: "alignment", intents: [changeAlignmentIntent(victim, "evil")] });

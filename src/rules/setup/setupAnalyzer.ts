@@ -30,7 +30,7 @@ export function sortSetupFindings(findings: SetupFinding[]) {
 const manualRoles = new Set([
   "drunk", "marionette", "lunatic", "atheist", "legion", "lilmonsta", "huntsman",
   "hermit", "xaan", "bountyhunter", "poppygrower", "magician", "king", "snitch",
-  "alchemist", "boffin", "amnesiac", "fortuneteller", "grandmother", "eviltwin",
+  "alchemist", "boffin", "amnesiac", "fortuneteller", "eviltwin",
   "puzzlemaster", "summoner", "kazali", "lordoftyphon",
 ]);
 // Compare operational definition fields, ignoring harmless icon/format metadata.

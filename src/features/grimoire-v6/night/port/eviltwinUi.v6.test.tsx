@@ -11,6 +11,7 @@ import { usePrivacyStore } from "@/stores/privacyStore";
 import { useSessionRuntime } from "@/firebase/storytellerSync";
 import { participantStepKey } from "@/stores/nightProgress";
 import { pickSeatIfPicking, useTargetPicker } from "@/features/abilities/abilityUi";
+import { infoContextCurrent } from "@/features/info/infoCommands";
 import { useInfoShow } from "@/features/grimoire-v6/info/showStore";
 import { applyEffectPlan, planEffectTransaction } from "@/stores/effectResolution";
 import { goodTwinIntents, twinMarkers, twinPairOf } from "@/stores/twinPair";
@@ -51,21 +52,26 @@ it("a valid pair: one Wake row per Twin, each with its one reveal token -- the E
   // Each row carries one token, which takes the whole row beside the name.
   expect(toGood).toHaveClass("is-single");
   expect(toEvil).toHaveClass("is-single");
-  // Showing records nothing.
+  // Showing one token records nothing; the second completes the step (next test).
   fireEvent.click(within(toGood).getByRole("button", { name: "Wake Player 2: This Character" }));
   expect(useV6Ui.getState().show).toMatchObject({ kind: "char", title: "This Character", roleId: "eviltwin" });
   act(() => { useV6Ui.getState().set({ show: null }); });
   fireEvent.click(within(toEvil).getByRole("button", { name: "Wake Player 0: This Character" }));
   expect(useV6Ui.getState().show).toMatchObject({ kind: "char", title: "This Character", roleId: "chef" });
-  expect(store.getState().undoStack).toHaveLength(0);
 });
 
-it("Done completes the step, in one Undo; a reload keeps the rows (derived), and the step is then done", () => {
+it("there is no Done button; showing the first token leaves the step open, showing the second completes it in one Undo; a reload keeps the rows (derived), and the step is then done", () => {
   show();
-  expect(game().nightProgress[`1:${stepKey(game())}`]?.status).toBeUndefined();
-  fireEvent.click(screen.getByRole("button", { name: "Done" }));
-  expect(game().nightProgress[`1:${stepKey(game())}`]?.status).toBe("done");
   expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+  expect(game().nightProgress[`1:${stepKey(game())}`]?.status).toBeUndefined();
+  fireEvent.click(screen.getByRole("button", { name: "Wake Player 2: This Character" }));
+  expect(game().nightProgress[`1:${stepKey(game())}`]?.status).toBeUndefined();
+  expect(store.getState().undoStack).toHaveLength(0);
+  act(() => { useV6Ui.getState().set({ show: null }); });
+  fireEvent.click(screen.getByRole("button", { name: "Wake Player 0: This Character" }));
+  expect(game().nightProgress[`1:${stepKey(game())}`]?.status).toBe("done");
+  // Browser-check fix: the reveal still matches the committed game (not "Information changed").
+  expect(infoContextCurrent(useInfoShow.getState().current!.context)).toBe(true);
   expect(store.getState().undoStack).toHaveLength(1);
   cleanup();
   useShellStore.getState().setNightCursor({ day: 1, stepKey: stepKey(game()) });
@@ -95,7 +101,7 @@ it("a broken pair (both the same alignment): the card says so and asks for the n
   expect(twinPairOf(game().players)).toMatchObject({ valid: true });
   expect(store.getState().undoStack).toHaveLength(1);
   expect(screen.getByRole("group", { name: "Wake Player 3" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
   act(() => { store.getState().undo(); });
   expect(markers()).toEqual(["p2"]);
 });

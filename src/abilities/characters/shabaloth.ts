@@ -3,6 +3,7 @@ import { isTrulyAlive } from "@/stores/lifeState";
 import type { AbilityOperation, ParticipantBinding } from "@/stores/abilityResolution";
 import type { RulesQuery } from "@/stores/rulesQuery";
 import { ask, deathAttempt, lifeOperation, nothing, outcome, participantsOf, requireLivingActor } from "./shared";
+import { grandmotherFollows, grandmotherTokens } from "./grandmotherRider";
 import { scarletWomanSuccession } from "./scarletWoman";
 
 export const SHABALOTH_CHOSEN = "shabalothChosen";
@@ -83,6 +84,13 @@ export const SHABALOTH: AbilityDescriptor = {
     const deaths: { kind: "death"; target: NonNullable<typeof first> }[] = [];
     // LS-1: a Fool that survives an attack spends its ability (a life "useAbility" ahead of the deaths).
     const spends: { kind: "useAbility"; target: NonNullable<typeof first> }[] = [];
+    // BM-3d: the Grandmother's linked death follows her Grandchild's at its place in the order: the attacks so far become one Life operation,
+    // then hers (recorded under her), so the next attack is judged against the state after both deaths.
+    const segments: AbilityOperation[] = [];
+    const riderTokens: AbilityOperation[] = [];
+    // Spends and deaths are flushed separately: a Fool's spend added after an earlier flush must not shift the flushed deaths (Codex, PR #55).
+    let flushedSpends = 0, flushedDeaths = 0;
+    const pending = () => [...spends.slice(flushedSpends), ...deaths.slice(flushedDeaths)];
     let query = context.query;
     for (const [index, target] of [first!, second!].entries()) {
       const chosen = query.participant(target);
@@ -100,6 +108,17 @@ export const SHABALOTH: AbilityDescriptor = {
       const succession = scarletWomanSuccession(query, target);
       if (succession.kind !== "none") return { kind: "unsupported", message: succession.kind === "manual" ? succession.reason : "A Scarlet Woman succession for this Demon is not modeled -- resolve manually." };
       deaths.push({ kind: "death", target });
+      // BM-3d: the Grandmother of a killed Grandchild dies too, in this same plan (the shared rider; architecture-pinned). Her death joins
+      // the query the next attack is judged against, so a Grandmother the first attack's rider killed is not attacked as a living player.
+      const rider = grandmotherFollows(context, target, death, query, `shabaloth:${index + 1}`);
+      if (rider.kind === "ask") return ask(rider.message, rider.requirement);
+      if (rider.kind === "unsupported") return { kind: "unsupported", message: rider.message };
+      if (rider.operations.length) {
+        segments.push(lifeOperation(pending()), ...rider.operations);
+        flushedSpends = spends.length; flushedDeaths = deaths.length;
+        riderTokens.push(...grandmotherTokens(context, rider));
+        for (const gm of rider.died) query = query.assumingAlive(gm, false);
+      }
       if (index === 0 && second && second.participantId !== target.participantId) {
         const before = context.query.protectedFrom(second, "demon");
         const after = query.assumingAlive(target, false).protectedFrom(second, "demon");
@@ -120,7 +139,8 @@ export const SHABALOTH: AbilityDescriptor = {
         effect: { type: SHABALOTH_CHOSEN, source: context.actor.binding, sourceCharacter: "shabaloth", lifetime: { kind: "manual" as const } } })),
     ];
     // Both chosen players survived (protected) with none already dead and no earlier tokens: there is no token to move, so no effect step.
-    const operations: AbilityOperation[] = [...(deaths.length || spends.length ? [lifeOperation([...spends, ...deaths])] : []), ...(intents.length ? [{ domain: "effect" as const, intents }] : [])];
+    const rest = pending();
+    const operations: AbilityOperation[] = [...segments, ...(rest.length ? [lifeOperation(rest)] : []), ...(intents.length ? [{ domain: "effect" as const, intents }] : []), ...riderTokens];
     if (!operations.length) return nothing();
     return outcome(operations, operations.length > 1);
   },

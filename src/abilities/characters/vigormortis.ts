@@ -2,6 +2,7 @@ import type { AbilityDescriptor } from "../semantics";
 import { isTrulyAlive } from "@/stores/lifeState";
 import type { ParticipantBinding } from "@/stores/abilityResolution";
 import { ask, deathAttempt, firstParticipant, followUpParticipant, lifeOperation, nameOf, nothing, survivedOutcome, tokenOutcome, requireLivingActor, subjectId, deathOf } from "./shared";
+import { grandmotherFollows } from "./grandmotherRider";
 import { scarletWomanSuccession } from "./scarletWoman";
 
 /**
@@ -51,11 +52,15 @@ export const VIGORMORTIS: AbilityDescriptor = {
     if (death.kind === "survives") return survivedOutcome(death);
     const succession = scarletWomanSuccession(query, target);
     if (succession.kind !== "none") return { kind: "unsupported", message: succession.kind === "manual" ? succession.reason : "A Scarlet Woman succession for this Demon is not modeled -- resolve manually." };
+    // BM-3d: the Grandmother of a killed Grandchild dies too, in this same plan (the shared rider; architecture-pinned).
+    const rider = grandmotherFollows(context, target, death);
+    if (rider.kind === "ask") return ask(rider.message, rider.requirement);
+    if (rider.kind === "unsupported") return { kind: "unsupported", message: rider.message };
     const kill = lifeOperation([deathOf(target, death)]);
 
     const isMinion = query.registersAsType(target, "minion", "vigormortis");
     if (!isMinion.known) return { kind: "unsupported", message: isMinion.reason };
-    if (!isMinion.value) return tokenOutcome(context, "vigormortis", [kill]);
+    if (!isMinion.value) return tokenOutcome(context, "vigormortis", [kill, ...rider.operations]);
 
     const neighbours = query.nearestTownsfolk(target);
     if (!neighbours.known) return { kind: "unsupported", message: neighbours.reason };
@@ -66,7 +71,7 @@ export const VIGORMORTIS: AbilityDescriptor = {
     const retain = { kind: "apply" as const, target, effect: {
       type: "retainsAbility", source: context.actor.binding, sourceCharacter: "vigormortis", lifetime: { kind: "manual" as const },
     } };
-    if (!candidates.length) return tokenOutcome(context, "vigormortis", [{ domain: "effect", intents: [retain] }, kill], true);
+    if (!candidates.length) return tokenOutcome(context, "vigormortis", [{ domain: "effect", intents: [retain] }, kill, ...rider.operations], true);
     let poisoned = candidates[0]!;
     if (candidates.length > 1) {
       const id = subjectId(POISONED_NEIGHBOUR, target);
@@ -82,6 +87,6 @@ export const VIGORMORTIS: AbilityDescriptor = {
     return tokenOutcome(context, "vigormortis", [{ domain: "effect", intents: [retain, { kind: "apply", target: poisoned, effect: {
       type: "poisoned", source: context.actor.binding, sourceCharacter: "vigormortis", lifetime: { kind: "manual" },
       parameters: { minion: { kind: "participant", participants: [target] } },
-    } }] }, kill], true);
+    } }] }, kill, ...rider.operations], true);
   },
 };
