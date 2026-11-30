@@ -32,6 +32,8 @@ export function stepIcon(step: NightStep, registry: RoleRegistry): string {
     const role = registry.get(step.effectiveRoleId);
     return role ? iconUrlFor(role) : "";
   }
+  // BM-4c: "Wake the Goon" is drawn with the Goon's own token.
+  if (step.stepKey.startsWith("goonWake:")) { const goon = registry.get("goon"); if (goon) return iconUrlFor(goon); }
   const sheet = nightSheetIdOfStep(step.stepKey);
   return sheet ? nightSheetIconUrl(sheet) : "";
 }

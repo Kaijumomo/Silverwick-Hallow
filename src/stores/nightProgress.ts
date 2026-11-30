@@ -21,7 +21,7 @@ import type { NightStepRecord, NightStepStatus, ParticipantId, RoleId, STPlayerR
 
 /** The participant-scoped step families (`{prefix}:{participantId}[:...]`). */
 export const PARTICIPANT_STEP_PREFIXES = [
-  "p", "travelerArrival", "lunaticInfo", "lunaticTargets", "admin", "missingOrder", "invalid", "orderConflict", "trigger",
+  "p", "travelerArrival", "lunaticInfo", "lunaticTargets", "admin", "missingOrder", "invalid", "orderConflict", "trigger", "goonWake",
 ] as const;
 export type ParticipantStepPrefix = typeof PARTICIPANT_STEP_PREFIXES[number];
 

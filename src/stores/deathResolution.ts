@@ -5,6 +5,7 @@ import { createRulesQuery, type RulesQueryEnvironment } from "./rulesQuery";
 import { historyId } from "./history";
 import { captureSaintQualification, captureResolvedDemonDeath } from "./victoryEvidence";
 import { captureMastermindFinalDay } from "./mastermindFinalDay";
+import { captureMinstrelDrunk } from "./minstrelDrunk";
 import { isTrulyAlive } from "./lifeState";
 import type { LifeEventId, StorytellerLobbyRecord } from "./types";
 
@@ -57,6 +58,10 @@ export function planRecordedLifeOutcome(
     const captured = captureMastermindFinalDay(game, next, result.plan.addedEventIds[0]!, environment);
     if (!captured.ok) return captured.message;
     next = captured.game;
+    // BM-4b: the Minstrel's trigger, read from the same moment before this execution and recorded in the same commit.
+    const minstrel = captureMinstrelDrunk(game, next, result.plan.addedEventIds[0]!, environment);
+    if (!minstrel.ok) return minstrel.message;
+    next = minstrel.game;
     return null;
   };
   // Only the single confirmed live outcome is eligible here. In particular,

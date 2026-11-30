@@ -267,12 +267,14 @@ describe("BM-2a architecture: the truth readers are a pinned list", () => {
     "features/grimoire-v6/board/life.ts" /* the Kill / Died result line (refused in Privacy Mode) */,
     "features/grimoire-v6/board/marks.ts" /* Storyteller board: the Zombuul in play for its DIED TODAY */,
     "features/grimoire-v6/night/useNightEngine.tsx" /* the Pit-Hag's arbitrary Kill on a seat that lives on (refused in Privacy Mode) */,
+    // BM-4c: the Goon rider reads whether a Goon is truly alive (its ability works only then); "Wake the Goon" is a Storyteller-only Night row (never projected).
+    "abilities/characters/goon.ts", "stores/goonWake.ts",
     // BM-2d: Storyteller-only screens, each also hidden or neutral in Privacy Mode: the seat looks alive, Did X die?, the result line.
     "features/grimoire-v6/day/advance.ts", "features/grimoire-v6/day/madnessExecution.ts", "features/grimoire-v6/day/nomination.tsx",
     "features/grimoire-v6/vm/board.tsx", "features/voting/VotingWorkspace.tsx",
     "rules/night/nightOrder.ts",
     "stores/deathResolution.ts", "stores/effectRegistry.ts" /* its name and OWN_PATH_ONLY only */, "stores/endGameEligibility.ts", "stores/gameRuleFactRegistry.ts", "stores/lifeResolution.ts",
-    "stores/lifeState.ts", "stores/mastermindFinalDay.ts", "stores/rulesQuery.ts", "stores/victoryEvidence.ts",
+    "stores/lifeState.ts", "stores/mastermindFinalDay.ts", "stores/minstrelDrunk.ts" /* BM-4b: the executed player and the Minstrel are read by TRUE life */, "stores/rulesQuery.ts", "stores/victoryEvidence.ts",
     // BM-2 follow-up (mechanical life): every check of the HOLDER'S OWN life reads the truth. Rules and ability layers:
     "abilities/characters/alhadikhia.ts", "abilities/characters/klutz.ts", "abilities/characters/moonchild.ts", "abilities/characters/sweetheart.ts",
     "abilities/invocation.ts", "rules/night/nightRules.ts", "stores/butlerReminders.ts", "stores/butlerSelection.ts", "stores/executionAdvice.ts",

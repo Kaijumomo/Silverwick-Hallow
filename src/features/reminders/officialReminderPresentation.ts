@@ -51,7 +51,19 @@ const EFFECT_TOKENS = [
   { source: "exorcist", type: "exorcistChosen", label: "Chosen" },
   // BM-3c: the Grandmother's GRANDCHILD. Source-free like the TWIN: the Storyteller's setup choice names the Grandmother as a parameter.
   { source: "grandmother", type: "grandchild", label: "Grandchild" },
+  // BM-4a: the Courtier's DRUNK 1 / 2 / 3. The label is derived from the night count (see courtierDrunkLabel), never stored.
+  { source: "courtier", type: "drunk", label: "Drunk 1" },
+  // BM-4c: the Goon's DRUNK on the first player who chose them (drawn from the Effect; goes at dusk or with the Goon's ability).
+  { source: "goon", type: "drunk", label: "Drunk" },
 ] as const;
+
+/** BM-4a: "DRUNK 1 tonight, replace with DRUNK 2 the next night, with DRUNK 3 the next" (Courtier page). The Day keeps the token of the
+ * night before it. Applied Night N: N = DRUNK 1, N+1 = DRUNK 2, N+2 = DRUNK 3; the Effect ends on entering Night N+3 (days: 3). */
+export function courtierDrunkLabel(effect: Pick<EffectRecord, "appliedAt">, game: { day: number } | undefined): string {
+  const applied = effect.appliedAt && effect.appliedAt.phase !== "setup" ? effect.appliedAt.day : undefined;
+  const count = applied !== undefined && game ? game.day - applied + 1 : 1;
+  return `Drunk ${Math.min(3, Math.max(1, count))}`;
+}
 
 export function officialEffectPresentation(player: Pick<STPlayerRecord, "effects">, context?: { query: RulesQuery; target: ParticipantBinding }): {
   tokens: OfficialEffectToken[];
@@ -65,13 +77,14 @@ export function officialEffectPresentation(player: Pick<STPlayerRecord, "effects
       (item.type === "fortuneTellerRedHerring" || item.type === "twin" || item.type === "abnormal" || item.type === "exorcistChosen" || item.type === "grandchild" || item.source === effect.sourceCharacter));
     if (!mapping) { remaining.push(effect); continue; }
     if (effect.type === "jugglerGuess" && !(effect.parameters?.correct?.kind === "boolean" && effect.parameters.correct.value)) continue;
+    const label = mapping.source === "courtier" ? courtierDrunkLabel(effect, context?.query.game) : mapping.label;
     const sourceRole = context?.query.roleOf(mapping.source);
     if (context && (!sourceRole || !isCanonicalRole(sourceRole))) { remaining.push(effect); continue; }
     const role = canonicalRoles([mapping.source])[0]!;
     // Keep the catalogue as the authority for the official wording.
-    if (!role.reminders?.includes(mapping.label)) { remaining.push(effect); continue; }
-    const key = `${mapping.source}:${mapping.type}`;
-    const token = tokens.get(key) ?? { key, role, label: mapping.label, instances: [], detail: "", about: "" };
+    if (!role.reminders?.includes(label)) { remaining.push(effect); continue; }
+    const key = mapping.source === "courtier" ? `${mapping.source}:${mapping.type}:${label}` : `${mapping.source}:${mapping.type}`;
+    const token = tokens.get(key) ?? { key, role, label, instances: [], detail: "", about: "" };
     token.instances.push(effect);
     tokens.set(key, token);
   }

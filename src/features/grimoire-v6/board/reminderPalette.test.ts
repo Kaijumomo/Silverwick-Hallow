@@ -118,10 +118,13 @@ describe("every official token of every character in the pinned data can be plac
     const player = () => store.getState().game!.players.p0!;
     // SV-5g: a token that records a per-player Effect (the Mathematician's ABNORMAL) is a mark of a Night or Day, not notation: it is
     // refused at Setup with the reason, and placed in live play (abnormalMarks.test.ts).
-    const notation = labels.filter((label) => !effectForReminder(role.id, label));
+    // BM-4c: the Goon's DRUNK records the drunkenness and the alignment change (a Night action), so it too is not notation at Setup.
+    const byHand = (label: string) => !!effectForReminder(role.id, label) || (role.id === "goon" && label === "Drunk");
+    const notation = labels.filter((label) => !byHand(label));
     for (const entry of offered) {
       const result = placeReminder("p0", player().participantId, entry);
       if (effectForReminder(role.id, entry.label)) expect(result, `${role.id}: ${entry.label}`).toEqual({ ok: false, message: "An ABNORMAL mark is placed during the Night or the Day." });
+      else if (byHand(entry.label)) expect(result, `${role.id}: ${entry.label}`).toEqual({ ok: false, message: "The Goon's DRUNK is placed during the Night, when a player chooses the Goon." });
       else expect(result, `${role.id}: ${entry.label}`).toEqual({ ok: true });
     }
     expect(player().reminders.map((reminder) => [reminder.label, reminder.sourceCharacter])).toEqual(notation.map((label) => [label, role.id]));

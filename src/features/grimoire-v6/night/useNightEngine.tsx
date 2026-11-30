@@ -245,6 +245,8 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
   const barberTurn = !!eligible && current?.kind === "player" && current.effectiveRoleId === "barber" && ability?.kind === "guided";
   // SV-3a (PO 2026-11-21): the Philosopher's choice is made on the Night card (PhilosopherNightAction), never in the workspace.
   const philosopherTurn = !!eligible && current?.kind === "player" && !current.gainedFrom && current.effectiveRoleId === "philosopher" && ability?.kind === "guided";
+  // BM-4a (PO 2026-11-30): the Courtier's character is chosen on the Night card (CourtierNightAction), never in the workspace.
+  const courtierTurn = !!eligible && current?.kind === "player" && !current.gainedFrom && current.effectiveRoleId === "courtier" && ability?.kind === "guided";
   // SV-5c: the Dreamer's player and tokens are chosen on the Night card (DreamerNightAction), never in the workspace.
   const dreamerTurn = !!eligible && current?.kind === "player" && !current.gainedFrom && current.effectiveRoleId === "dreamer" && ability?.kind === "guided";
   // SV-4c: the Evil Twin's reveals and Good Twin choice are made on the Night card (EvilTwinNightAction), never in the workspace.
@@ -636,7 +638,7 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
     if (!visible) { ui.set({ panel: "night" }); return; }
     lastRequest.current = actionRequest;
     if (resolved) return;
-    if (direct || bureaucrat || inlineInformation || barberTurn || philosopherTurn || dreamerTurn || twinTurn || grandmotherTurn) setPaused(false); else if (!workspace) openWorkspace();
+    if (direct || bureaucrat || inlineInformation || barberTurn || philosopherTurn || courtierTurn || dreamerTurn || twinTurn || grandmotherTurn) setPaused(false); else if (!workspace) openWorkspace();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actionRequest, visible, active]);
 
@@ -692,7 +694,7 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
 
   return {
     active, visible, work, steps, unfinished, pos, current, currentIndex, positionIndex, resolved, actor, role, ability, query,
-    eligible, direct, canTarget, question, answerQuestion, skipReason, settled, moonchildChoice, regurgitation, needed, picks, guessFor, cerenovusChoice, pitHagChoice, arbitraryNight, pitHagSource, arbitraryMode, setArbitraryMode, inlineInformation, preparedInformation, butlerTurn, barberTurn, philosopherTurn, dreamerTurn, twinTurn, grandmotherTurn, bureaucrat, manual, manualRavenkeeper, correction,
+    eligible, direct, canTarget, question, answerQuestion, skipReason, settled, moonchildChoice, regurgitation, needed, picks, guessFor, cerenovusChoice, pitHagChoice, arbitraryNight, pitHagSource, arbitraryMode, setArbitraryMode, inlineInformation, preparedInformation, butlerTurn, barberTurn, philosopherTurn, courtierTurn, dreamerTurn, twinTurn, grandmotherTurn, bureaucrat, manual, manualRavenkeeper, correction,
     workspace, setWorkspace, setPaused, error, setError, success, successorChoice, tapRuling: pendingRuling, answerTapRuling, picker, refused, owner, actionContext,
     navigate, gotoCheckpoint, prev, next, beginDay, openWorkspace, openTrigger, requireManual, finish,
   };

@@ -33,6 +33,7 @@ import { wakeIdentity } from "./wakeIdentity";
 import { gainedRoleOf } from "./gainedAbility";
 import { runsGainedAbility } from "@/abilities/characters/passiveRules";
 import { exorcisedDemonReason } from "@/abilities/characters/exorcist";
+import { GOON_SOURCE, goonCuts, goonOperations, goonRider, withRiderOperations } from "@/abilities/characters/goon";
 import type { MutationContext } from "./history";
 import type {
   ExecutionOutcome,
@@ -442,6 +443,9 @@ type ComposeOptions = {
   simulated?: { performedRole: RoleId };
   /** SV-3b: the actor performs an ability they gained (the Philosopher's): their own deliveries record it as the performed Role. */
   gained?: { performedRole: RoleId };
+  /** BM-4c: the Goon rider's operations (exact objects inside the outcome). They are the Goon's rule, not the chooser's ability, so a
+   * simulated wake (a Drunk shown a character) may carry them. */
+  riderOperations?: readonly AbilityOperation[];
   /** Phase 10G: a MANUAL resolution's workflow (its Role and actor) -- the
    * only context a Manual delivery's performed Role may come from. Absent for
    * a guided resolution, which never records a Manual delivery. */
@@ -485,7 +489,7 @@ export function composeAbilityOutcome(
   // A simulated wake (a Drunk or Marionette shown a character) has no ability: it never changes Life, Effects, Role or
   // Alignment. The one exception is the shown player's OWN once-per-game use, recorded exactly as a poisoned player's
   // spent ability is, so being Poisoned, Drunk or the Marionette behave the same for that ability.
-  const selfSpend = (operation: AbilityOperation) => operation.domain === "life" && operation.intents.length > 0 &&
+  const selfSpend = (operation: AbilityOperation) => options.riderOperations?.includes(operation) === true || operation.domain === "life" && operation.intents.length > 0 &&
     operation.intents.every((intent) => intent.kind === "useAbility" && isBinding(intent.target) &&
       intent.target.participantId === options.automaticAction?.actor.participantId);
   if (options.simulated && outcome.operations.some((operation) => isMechanical(operation.domain) && !selfSpend(operation))) {
@@ -999,6 +1003,16 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
     if (answer.known) functioning = answer.value;
     else return refuse("unsupported", answer.reason);
   }
+  // BM-4c: the ONE shared Goon rule (src/abilities/characters/goon.ts). The first player to choose a working Goon with their own ability at
+  // night is drunk at that moment, whoever they are (an impaired or simulated chooser too), so their ability resolves as drunk.
+  const goon = request.invocationPath === "nightOrder" || request.invocationPath === "nightTrigger"
+    ? goonRider(query, { descriptor, roleId: request.roleId, inputs, actor: actorBinding, path: request.invocationPath }) : ({ kind: "none" } as const);
+  if (goon.kind === "unsupported") return refuse("unsupported", goon.message);
+  let goonFrom: number | undefined;
+  if (goon.kind === "triggers") {
+    if (goonCuts(goon) && functioning && !simulated) goonFrom = goon.cutAt;
+    else functioning = false;
+  }
   // Slice 7: the verified trigger must be established from authoritative state
   // (Life Event Window with coverage); unknown is an explicit Storyteller
   // judgment, never "did not trigger".
@@ -1049,7 +1063,7 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
   if (!falseRule.known) return refuse("unsupported", falseRule.reason);
   const mustBeFalse = falseRule.value;
   const evaluationContext: AbilityEvaluationContext = { actor: { binding: actorBinding, player: actor }, roleId: request.roleId, simulated, functioning,
-    inputs, judgments, query, constraints, ...(mustBeFalse ? { mustBeFalse } : {}), ...(consumeTrigger ? { trigger: { eventId: request.fingerprint.trigger!.eventId } } : {}) };
+    inputs, judgments, query, constraints, ...(mustBeFalse ? { mustBeFalse } : {}), ...(goonFrom !== undefined ? { goonFrom } : {}), ...(consumeTrigger ? { trigger: { eventId: request.fingerprint.trigger!.eventId } } : {}) };
   const evaluation = descriptor.evaluator(evaluationContext);
   switch (evaluation.kind) {
     case "needsInput": return evaluation.requirements.some(requirement => requirement.source === "judgment")
@@ -1127,8 +1141,12 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
   // SV-5g (PO Q17 A, Q18 A): the Mathematician's ABNORMAL marks the app proves by itself, and their clearing at his own Night commit
   // (src/abilities/abnormalInformation.ts), added after every check above so they never count as the ability changing state, and
   // committed with the delivery (one Undo).
-  const committed = withEffectIntents(outcome, [...abnormalInformationIntents(game, { descriptor, context: evaluationContext, outcome, mustBeFalse }),
+  const withMarks = withEffectIntents(outcome, [...abnormalInformationIntents(game, { descriptor, context: evaluationContext, outcome, mustBeFalse }),
     ...abnormalClearingIntents(game, evaluationContext, outcome)], isMechanical);
+  // BM-4c: the Goon's rule is added last, after every check above, so it never counts as the chooser's ability changing state.
+  const goonOps = goon.kind === "triggers" ? goonOperations(game, actorBinding, goon.goon) : null;
+  if (goon.kind === "triggers" && !goonOps) return refuse("stale", "The Goon is no longer in that seat -- review and resolve again.");
+  const committed = goonOps ? withRiderOperations(withMarks, goonOps.operations, isMechanical) : withMarks;
   const result = composeAbilityOutcome(game, committed, environment, {
     automaticAction: { actor: actorBinding, roleId: request.roleId },
     resolutionId,
@@ -1136,6 +1154,7 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
     ...(completeStep ? { completeStep } : {}),
     ...(consumeTrigger ? { consumeTrigger } : {}),
     ...(simulated ? { simulated: { performedRole: request.roleId } } : {}),
+    ...(goonOps ? { riderOperations: goonOps.operations } : {}),
     ...(performsGained ? { gained: { performedRole: request.roleId } } : {}),
   });
   // A modeled choice must not create an unresolved dependency cycle. Check
@@ -1148,7 +1167,7 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
       const previous = game.players[player.id];
       for (const effect of player.effects) {
         if (!effect.sourceParticipant || previous?.effects.some(old => old.id === effect.id) ||
-            !descriptor.sourcedEffects?.some(declaration => declaration.type === effect.type)) continue;
+            !(descriptor.sourcedEffects?.some(declaration => declaration.type === effect.type) || effect.sourceCharacter === GOON_SOURCE)) continue;
         const applies = after.effectApplies({ playerId: player.id, participantId: player.participantId }, effect);
         if (!applies.known) return refuse("unsupported", applies.reason);
       }

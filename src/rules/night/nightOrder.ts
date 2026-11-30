@@ -12,6 +12,7 @@ import { participantScopedStepKey, participantStepKey, stepParticipantOf, travel
 import { gainedRecordOf, gainedRoleOf } from "@/stores/gainedAbility";
 import { isDeathEvent, lifeEventsAt } from "@/stores/lifeEvents";
 import { twinIntroduced, twinPairOf } from "@/stores/twinPair";
+import { goonWakesTonight } from "@/stores/goonWake";
 
 export type NightStep =
   | {
@@ -62,9 +63,9 @@ const FIRST_NIGHT_ADMIN = new Set(["king", "marionette", "snitch", "magician", "
 const DEATH_CHECKS = new Set(["ravenkeeper", "sage", "barber", "sweetheart", "moonchild",
   "banshee", "choirboy", "godfather", "hatter", "plaguedoctor", "farmer"]);
 const COMPLEX_ABILITIES = new Set(["alchemist", "cannibal", "amnesiac", "boffin", "apprentice"]);
-/** SV-3a: a once-per-game wake that stops waking once used (the Philosopher wakes "each night" until they choose; SV-5b the Seamstress,
+/** SV-3a: a once-per-game wake that stops waking once used (the Philosopher wakes "each night" until they choose; BM-4a the Courtier, "do not wake the Courtier for the rest of the game"; SV-5b the Seamstress,
  * whose page says "remove their night token from the night sheet"). The night it is used, its row stays (done). */
-const WAKES_UNTIL_USED = new Set(["philosopher", "seamstress"]);
+const WAKES_UNTIL_USED = new Set(["philosopher", "seamstress", "courtier"]);
 
 export function computeNightOrder(
   players: Record<PlayerId, STPlayerRecord>,
@@ -283,6 +284,13 @@ export function computeNightOrder(
       isDeceived, actualRoleId: player.actualRole,
       actualRoleName: registry.get(player.actualRole)?.name ?? player.actualRole, shownRoleId: roleId,
     });
+  }
+  // BM-4c: "Wake the Goon", right after the player whose choice turned the Goon (derived from tonight's History; only when the alignment changed).
+  for (const wake of goonWakesTonight(players, context.history, context.day)) {
+    const after = steps.filter((step) => step.kind === "player" && step.participantId === wake.chooser?.participantId).map((step) => step.order);
+    global(participantScopedStepKey("goonWake", wake.goon.participantId), "Wake the Goon",
+      "The Goon's alignment changed tonight. Wake the Goon, show the YOU ARE token for their new alignment, then put them to sleep.",
+      after.length ? Math.max(...after) + 0.001 : 999, { participantId: wake.goon.participantId, recipientIds: [wake.goon.id] });
   }
   // The gained rows; the used flag is copied here, in the one reviewed snapshot unit (lifeAbilityUse guard).
   steps.push(...gainedSteps(seated, registry, isFirstNight, context).map(({ player, step }) => ({ ...step, abilityUsed: player.abilityUsed })));

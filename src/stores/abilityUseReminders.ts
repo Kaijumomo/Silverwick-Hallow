@@ -8,8 +8,17 @@ const USED_LABEL: Record<string, string> = { virgin: "No Ability", slayer: "No A
   // SV-5b: "mark them with the NO ABILITY reminder" (https://wiki.bloodontheclocktower.com/Seamstress).
   seamstress: "No Ability",
   // SV-5e: "The Artist loses their ability - mark them with NO ABILITY" (https://wiki.bloodontheclocktower.com/Artist).
-  artist: "No Ability" };
+  artist: "No Ability",
+  // BM-4a: the Courtier "loses their ability - mark them with NO ABILITY" at dusk when the DRUNK 3 comes off (PO decision 2026-11-30),
+  // or at once when the use made nobody drunk. See `planAbilityUseReminders`.
+  courtier: "No Ability" };
+/** Characters whose NO ABILITY goes on later than the use (see planAbilityUseReminders). */
+const DEFERRED_NOTATION = new Set(["courtier"]);
 const supported = (role: string) => role in USED_LABEL;
+/** An active DRUNK this Courtier gave: the three nights and three days are not over. */
+const courtierDrunkLasts = (game: StorytellerLobbyRecord, courtier: STPlayerRecord): boolean =>
+  Object.values(game.players).some(holder => !holder.isEmpty && holder.effects.some(effect => effect.type === "drunk" &&
+    effect.sourceCharacter === "courtier" && effect.sourceParticipant?.kind === "participant" && effect.sourceParticipant.participantId === courtier.participantId));
 export const abilityUseReminderId = (player: STPlayerRecord) =>
   `ability-use:${JSON.stringify([player.participantId, player.actualRole, player.packetEpoch ?? null])}`;
 
@@ -34,7 +43,12 @@ export function planAbilityUseReminders(previous: StorytellerLobbyRecord, next: 
       if (owned) intents.push({ kind: "remove", target: { playerId: player.id, participantId: player.participantId }, reminderId: owned.id });
     }
     const definition = registry?.get(player.actualRole);
-    if (!old.abilityUsed && player.abilityUsed && supported(player.actualRole) && definition && isCanonicalRole(definition)) {
+    const deferred = DEFERRED_NOTATION.has(player.actualRole);
+    // The Courtier's token goes on at the use only when it made nobody drunk, else when the last DRUNK is gone (expired, or its source lost).
+    const lastedBefore = deferred && courtierDrunkLasts(previous, old);
+    const due = deferred ? player.abilityUsed && !changedIdentity && !courtierDrunkLasts(next, player) && (!old.abilityUsed || lastedBefore)
+      : !old.abilityUsed && player.abilityUsed;
+    if (due && !(deferred && player.reminders.some(reminder => reminder.id === abilityUseReminderId(player))) && supported(player.actualRole) && definition && isCanonicalRole(definition)) {
       const source = { playerId: player.id, participantId: player.participantId };
       intents.push({ kind: "place", target: source, reminder: { id: abilityUseReminderId(player), label: USED_LABEL[player.actualRole]!, sourceCharacter: player.actualRole, source } });
     }

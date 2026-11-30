@@ -63,7 +63,8 @@ export function automationEligibility({ query, descriptor, actor, roleId, simula
   // into play. The delivery planner still validates the selected token against
   // the registry; actual represented characters retain the coverage gate above.
   // SV-5c: the Dreamer's two tokens are shown, not put in play (the false one may be any character of the other team).
-  const tokenOnlyInformation = roleId === "undertaker" || roleId === "ravenkeeper" || roleId === "dreamer";
+  // BM-4a: the Courtier's picked character is only pointed at (a character not in play makes nobody drunk); any character IN PLAY still counts above.
+  const tokenOnlyInformation = roleId === "undertaker" || roleId === "ravenkeeper" || roleId === "dreamer" || roleId === "courtier";
   for (const value of Object.values(inputs)) if (!tokenOnlyInformation && value.kind === "character" && value.roleIds.some(id => !REVIEWED_INTERACTION_ROLES.has(id))) return manual("The chosen character has interactions outside verified coverage.");
   const functions = query.abilityFunctions(actor);
   if (!simulated && !functions.known) return manual(functions.reason);

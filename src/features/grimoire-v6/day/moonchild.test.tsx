@@ -89,6 +89,14 @@ describe("Moonchild public Day choice", () => {
     expect(choices("p2")).toHaveLength(1);
   });
 
+  it.each([["good", 1, 0], ["evil", 0, 1]] as const)("BM-4c: a Goon who is %s when chosen is read like any player (its alignment now decides)", (alignment, dead, unaffected) => {
+    dayWithDeadMoonchild();
+    store.setState({ game: patchPlayer(game(), "p5", { actualRole: "goon", shownRole: "goon", actualAlignment: alignment }) });
+    choose(mount(), "p5");
+    expect(choices("p5")).toHaveLength(dead);
+    expect(game().players.p5!.effects.filter((e) => e.type === "moonchildUnaffected" && e.state === "active")).toHaveLength(unaffected);
+  });
+
   it("a Goon, a dead player or a Traveller cannot be chosen; Privacy Mode and a living Moonchild offer nothing", () => {
     dayWithDeadMoonchild();
     const m = mount();

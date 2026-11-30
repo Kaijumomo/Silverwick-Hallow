@@ -205,6 +205,10 @@ export const isNeighbourPoisoner = (roleId: RoleId): boolean => roleId === "noda
  * https://wiki.bloodontheclocktower.com/Philosopher */
 export const drunksGainedCharacter = (roleId: RoleId): boolean => roleId === "philosopher";
 
+/** BM-4b: the character whose game-rule fact (EVERYONE IS DRUNK) makes every other non-Traveller player drunk while it is alive and functioning.
+ * "When a Minion dies by execution, all other players (except Travellers) are drunk until dusk tomorrow." https://wiki.bloodontheclocktower.com/Minstrel */
+export const makesEveryoneDrunk = (roleId: RoleId): boolean => roleId === "minstrel";
+
 /**
  * SV-3b (PO decision Q2 A, 2026-11-21): the gained abilities the app runs exactly as the real character's step, by the player who
  * gained them. Each is a wake that reads nothing of its holder's own character: the Snake Charmer swaps the holder's actual
@@ -413,4 +417,12 @@ export const REVIEWED_INTERACTION_ROLES: ReadonlySet<string> = new Set([
   "gossip",
   // BM-3c: the Grandmother's first-night reveal and its GRANDCHILD fact; the linked death is the shared Demon rider (BM-3d), run through the death gate.
   "grandmother",
+  // BM-4a: the Courtier's DRUNK is one sourced drunk Effect (days: 3, whileSourceFunctions) read through the shared impairment query.
+  "courtier",
+  // BM-4b: the Minstrel has no night step and no descriptor: a Minion's execution records ONE game-rule fact (stores/minstrelDrunk.ts), and the
+  // Rules Query derives every other non-Traveller player's drunkenness from it while a Minstrel is alive and functioning (rulesQuery.ts).
+  "minstrel",
+  // BM-4c: the Goon has no night step: the shared rider in the ability coordinator (abilities/characters/goon.ts) makes the first chooser
+  // drunk until dusk and turns the Goon to their alignment, in the chooser's own commit.
+  "goon",
 ]);

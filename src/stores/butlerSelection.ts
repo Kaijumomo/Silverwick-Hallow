@@ -61,6 +61,9 @@ export function planButlerSelection(game: StorytellerLobbyRecord, input: ButlerS
   if (!available.ok) return available;
   if (!boundParticipant(game, request.target)) return refuse("The selected player is no longer in that seat.");
   if (request.target.participantId === request.source.participantId || request.target.playerId === request.source.playerId) return refuse("The Butler must choose another player.");
+  // BM-4c: this pick does not go through the ability coordinator, so the Goon's rule (the first player to choose the Goon is drunk until dusk)
+  // is not applied here. It stays the Storyteller's, by hand (this replaces the protection an unreviewed Goon used to give by accident).
+  if (boundParticipant(game, request.target)?.actualRole === "goon") return refuse("The Master is the Goon: the Goon's rule (the first player to choose them is drunk until dusk) is resolved by hand.");
   const id = butlerReminderId(request.source.participantId, request.expected.sourceEpoch);
   const intents: ReminderIntent[] = [];
   for (const player of Object.values(game.players)) {

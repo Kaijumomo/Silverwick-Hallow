@@ -95,6 +95,10 @@ export function planSourceAbilityLoss(
         effect.sourceCharacter === "devilsadvocate" && effect.type === "survivesExecution" ||
         // BM-1b: the Sailor's DRUNK ends with the Sailor's ability ("abilities are lost immediately on death, poisoning, or drunkenness").
         effect.sourceCharacter === "sailor" && effect.type === "drunk" ||
+        // BM-4a: the Courtier's DRUNK ends with the Courtier's ability (death or a change of character), like the Sailor's.
+        effect.sourceCharacter === "courtier" && effect.type === "drunk" ||
+        // BM-4c: the Goon's DRUNK ends with the Goon's ability (death or a change of character), like the Sailor's.
+        effect.sourceCharacter === "goon" && effect.type === "drunk" ||
         characterChange && effect.sourceCharacter === "sweetheart" && effect.type === "drunk" ||
         // SV-3a: a Philosopher who changes character no longer has what it gained ("They do not become that character"; a new
         // Philosopher starts fresh). Death does not end it: a gained ability that works while dead still works.
