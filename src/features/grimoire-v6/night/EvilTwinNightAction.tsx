@@ -21,14 +21,15 @@ type Props = {
  * the Good Twin, then show the Good Twin's character token to the Evil Twin."
  *
  * While the pair stands the card is the "Wake" rows, one per Twin, each with its one reveal token (the Evil Twin's character for the Good
- * Twin; the Good Twin's TRUE character for the Evil Twin: PO 2026-11-21), and Done, which completes the step. Showing a token is
- * presentation only (the existing player-safe reveal) and records nothing. When the pair broke (both the same alignment, a Pit-Hag made
+ * Twin; the Good Twin's TRUE character for the Evil Twin: PO 2026-11-21), and no Done: showing the second of the two tokens completes
+ * the step in the same tap (one Undo). The reveal itself is presentation only (the existing player-safe reveal). When the pair broke (both the same alignment, a Pit-Hag made
  * a new Evil Twin) the Storyteller chooses the new Good Twin by tapping the grimoire: that moves the TWIN token in one commit (one Undo),
  * and the reveals appear. Hidden in Privacy Mode, like every Night step.
  */
 export function EvilTwinNightAction({ game, registry, step, visible, resolved, onResolved }: Props) {
   const privacy = usePrivacyStore((s) => s.enabled);
   const live = useRef({ game, visible });
+  const shown = useRef(new Set<"good" | "evil">());
   live.current = { game, visible };
   if (!visible || privacy || step.isDeceived) return null;
   const pair = twinPairOf(game.players);
@@ -69,20 +70,23 @@ export function EvilTwinNightAction({ game, registry, step, visible, resolved, o
   const evilRole = registry.get("eviltwin");
   const other = pair.other!;
   const otherRole = registry.get(other.actualRole ?? "");
-  const done = () => {
-    if (!safe()) return;
+  // PO decision (2026-11-30): the Completed pill appears right after BOTH Twin tokens have been shown, so there is no Done button.
+  const show = (which: "good" | "evil", roleId: string) => {
+    if (!safe()) { flash("The game changed. Tap the token again."); return; }
+    const stale = presentCharacter("This Character", roleId);
+    if (stale) { report(stale); return; }
+    shown.current.add(which);
+    if (resolved || shown.current.size < 2) return;
     const result = useStorytellerStore.getState().setNightStepStatus(game.day, step.stepKey, "done", actionContext);
     if (!result.ok) { flash(result.message); return; }
+    shown.current.clear();
     onResolved(useStorytellerStore.getState().game!);
   };
   return <div className="gv-choice">
     <hr className="gv-choice-divider" />
     {evilRole && <WakeTokensRow name={nameOf(other)}
-      first={{ heading: "This Character", role: evilRole, onOpen: () => report(presentCharacter("This Character", evilRole.id)) }} />}
+      first={{ heading: "This Character", role: evilRole, onOpen: () => show("good", evilRole.id) }} />}
     {otherRole && <WakeTokensRow name={nameOf(pair.evil)}
-      first={{ heading: "This Character", role: otherRole, onOpen: () => report(presentCharacter("This Character", otherRole.id)) }} />}
-    {!resolved && <div className="gv-choice-actions" role="group" aria-label="The Twins">
-      <button className="gv-choice-confirm" type="button" onClick={done}>Done</button>
-    </div>}
+      first={{ heading: "This Character", role: otherRole, onOpen: () => show("evil", otherRole.id) }} />}
   </div>;
 }
