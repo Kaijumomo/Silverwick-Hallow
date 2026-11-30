@@ -273,6 +273,14 @@ describe("BM-2a architecture: the truth readers are a pinned list", () => {
     "rules/night/nightOrder.ts",
     "stores/deathResolution.ts", "stores/effectRegistry.ts" /* its name and OWN_PATH_ONLY only */, "stores/endGameEligibility.ts", "stores/gameRuleFactRegistry.ts", "stores/lifeResolution.ts",
     "stores/lifeState.ts", "stores/mastermindFinalDay.ts", "stores/rulesQuery.ts", "stores/victoryEvidence.ts",
+    // BM-2 follow-up (mechanical life): every check of the HOLDER'S OWN life reads the truth. Rules and ability layers:
+    "abilities/characters/alhadikhia.ts", "abilities/characters/klutz.ts", "abilities/characters/moonchild.ts", "abilities/characters/sweetheart.ts",
+    "abilities/invocation.ts", "rules/night/nightRules.ts", "stores/butlerReminders.ts", "stores/butlerSelection.ts", "stores/executionAdvice.ts",
+    "stores/preparedInformation.ts", "stores/sourceAbilityLifecycle.ts", "stores/travelers.ts", "stores/voting.ts",
+    // Storyteller screens, each hidden in Privacy Mode (the Slayer status text reads the table life there). infoModel and travelers also feed the setup reveal a Demon or evil Traveller is shown: it follows the rules (a hidden-life Magician or Demon counts), as the Storyteller would show it in person.
+    "features/grimoire-v6/day/gossip.ts", "features/grimoire-v6/day/juggler.ts", "features/grimoire-v6/day/klutz.ts", "features/grimoire-v6/day/moonchild.ts",
+    "features/grimoire-v6/day/privateVisit.ts", "features/grimoire-v6/day/slayer.tsx", "features/grimoire-v6/day/sweetheart.ts", "features/grimoire-v6/day/tinker.ts",
+    "features/grimoire-v6/night/newCharacters.ts", "features/grimoire-v6/night/newImp.ts", "features/info/infoModel.ts", "features/voting/BureaucratAction.tsx",
   ].sort();
   it("only the listed files read the hidden life", async () => {
     const { readdirSync, readFileSync, statSync } = await import("node:fs");

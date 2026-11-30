@@ -6,6 +6,10 @@ import { ask, deathAttempt, lifeOperation, nothing, outcome, participantsOf, req
 import { grandmotherFollows, grandmotherTokens } from "./grandmotherRider";
 import { scarletWomanSuccession } from "./scarletWoman";
 
+/** BM-2 follow-up: mechanical life. A chosen player who registers as dead but lives on (a hidden life) is not dead for the DEAD token. */
+const isLiving = (player: Parameters<typeof isTrulyAlive>[0] | null | undefined): boolean => !!player && isTrulyAlive(player);
+const trulyDead = (player: Parameters<typeof isTrulyAlive>[0] | null | undefined): boolean => !!player && !isTrulyAlive(player);
+
 export const SHABALOTH_CHOSEN = "shabalothChosen";
 export const SHABALOTH_ALIVE = "shabalothAlive";
 
@@ -31,7 +35,7 @@ export function shabalothTokens(query: RulesQuery, shabaloth: ParticipantBinding
 export function regurgitable(query: RulesQuery, shabaloth: ParticipantBinding): { target: ParticipantBinding; effectId: string }[] {
   const moment = query.moment();
   const self = query.participant(shabaloth);
-  if (!moment || moment.phase !== "night" || moment.day < 2 || !self?.alive) return [];
+  if (!moment || moment.phase !== "night" || moment.day < 2 || !self || !isTrulyAlive(self)) return [];
   const functioning = query.abilityFunctions(shabaloth);
   if (!functioning.known || !functioning.value) return [];
   const tokens = shabalothTokens(query, shabaloth);
@@ -44,7 +48,7 @@ export function regurgitable(query: RulesQuery, shabaloth: ParticipantBinding): 
   return tokens.flatMap(({ holder, effectId, type }) => {
     const effect = query.participant(holder)?.effects.find((candidate) => candidate.id === effectId);
     const previous = effect?.appliedAt?.phase === "night" && effect.appliedAt.day === moment.day - 1;
-    return type === SHABALOTH_CHOSEN && previous && query.participant(holder)?.alive === false ? [{ target: holder, effectId }] : [];
+    return type === SHABALOTH_CHOSEN && previous && trulyDead(query.participant(holder)) ? [{ target: holder, effectId }] : [];
   });
 }
 
@@ -132,7 +136,7 @@ export const SHABALOTH: AbilityDescriptor = {
     // only a chosen player who dies is marked DEAD; a protected survivor keeps no token, and nothing is regurgitable from it.
     const died = new Set(deaths.map((death) => death.target.participantId));
     const chosen = [first!, second!].filter((target, index, all) => all.findIndex((other) => other.participantId === target.participantId) === index
-      && (died.has(target.participantId) || !context.query.participant(target)?.alive));
+      && (died.has(target.participantId) || !isLiving(context.query.participant(target))));
     const intents = [
       ...shabalothTokens(context.query, context.actor.binding).map(({ holder, effectId }) => ({ kind: "remove" as const, target: holder, effectId })),
       ...chosen.map((target) => ({ kind: "apply" as const, target,

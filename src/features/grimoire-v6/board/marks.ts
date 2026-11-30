@@ -60,7 +60,7 @@ const times = (label: string, n: number) => (n > 1 ? `${label} ×${n}` : label);
 
 function diedToday({ game, registry, query }: MarkEnv, player: STPlayerRecord): boolean {
   if (!query || player.alive || registry.get(player.actualRole)?.type !== "outsider") return false;
-  if (!Object.values(game.players).some((other) => !other.isEmpty && other.alive && other.actualRole === "godfather")) return false;
+  if (!Object.values(game.players).some((other) => !other.isEmpty && isTrulyAlive(other) && other.actualRole === "godfather")) return false;
   const moment = query.moment();
   if (!moment) return false;
   const day = moment.phase === "day" ? moment.day : moment.phase === "night" ? moment.day - 1 : 0;
@@ -84,7 +84,7 @@ function diedTodayDay(query: RulesQuery): number {
  */
 function undertakerDiedToday({ game, query }: MarkEnv, player: STPlayerRecord): boolean {
   if (!query || player.alive) return false;
-  if (!Object.values(game.players).some((other) => !other.isEmpty && other.alive && other.actualRole === "undertaker")) return false;
+  if (!Object.values(game.players).some((other) => !other.isEmpty && isTrulyAlive(other) && other.actualRole === "undertaker")) return false;
   const day = diedTodayDay(query);
   if (day < 1) return false;
   const executions = query.lifeEvents({ phase: "day", day }, (event) => event.kind === "execution" && event.outcome === "died" && event.subject.participantId === player.participantId);
@@ -115,7 +115,7 @@ function zombuulDiedToday({ game, query }: MarkEnv, player: STPlayerRecord): boo
  */
 function townCrierToken({ game, query }: MarkEnv, player: STPlayerRecord): "Minion Nominated" | "Minions Not Nominated" | null {
   // SV-3b: a Philosopher who gained the Town Crier's ability gets its tokens too ("use the duplicated character's reminders").
-  if (!query || !player.alive || (player.actualRole !== "towncrier" && gainedRoleOf(player) !== "towncrier")) return null;
+  if (!query || !isTrulyAlive(player) || (player.actualRole !== "towncrier" && gainedRoleOf(player) !== "towncrier")) return null;
   const moment = query.moment();
   if (!moment) return null;
   const day = moment.phase === "day" ? moment.day : moment.phase === "night" ? moment.day - 1 : 0;
@@ -138,7 +138,7 @@ function townCrierToken({ game, query }: MarkEnv, player: STPlayerRecord): "Mini
  * changed since the vote, an unfinished vote) or a record that cannot be verified draws nothing, like the Town Crier's.
  */
 function flowergirlToken({ query }: MarkEnv, player: STPlayerRecord): "Demon Voted" | "Demon Not Voted" | null {
-  if (!query || !player.alive || (player.actualRole !== "flowergirl" && gainedRoleOf(player) !== "flowergirl")) return null;
+  if (!query || !isTrulyAlive(player) || (player.actualRole !== "flowergirl" && gainedRoleOf(player) !== "flowergirl")) return null;
   const day = flowergirlDay(query);
   if (day < 1) return null;
   const record = demonVotedOn(query, day);
@@ -154,7 +154,7 @@ function flowergirlToken({ query }: MarkEnv, player: STPlayerRecord): "Demon Vot
 function teaLadyGuards({ game, query }: MarkEnv, player: STPlayerRecord): STPlayerRecord[] {
   if (!query || !player.alive || !player.participantId) return [];
   return Object.values(game.players).filter((teaLady) => {
-    if (teaLady.isEmpty || !teaLady.alive || !teaLady.participantId || teaLady.actualRole !== "tealady") return false;
+    if (teaLady.isEmpty || !isTrulyAlive(teaLady) || !teaLady.participantId || teaLady.actualRole !== "tealady") return false;
     const role = query.roleOf(teaLady.actualRole);
     if (!role || !isCanonicalRole(role)) return false;
     const covered = teaLadyCovers(query, { playerId: teaLady.id, participantId: teaLady.participantId }, { playerId: player.id, participantId: player.participantId! });

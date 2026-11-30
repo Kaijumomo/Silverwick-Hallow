@@ -7,6 +7,7 @@ import { useTargetPicker, seatedParticipants } from "@/features/abilities/abilit
 import type { STPlayerRecord } from "@/stores/types";
 import type { V6Ctx } from "../ctx";
 import { flash } from "../v6Store";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * The Moonchild's public choice (https://wiki.bloodontheclocktower.com/Moonchild): "When you learn that you died, publicly
@@ -20,7 +21,7 @@ import { flash } from "../v6Store";
 /** The dead Moonchild who learned of their death during last night or today, and has not chosen yet. */
 export function moonchildAwaitingChoice(ctx: V6Ctx, player: STPlayerRecord | undefined): boolean {
   const { game } = ctx;
-  if (game.phase !== "day" || ctx.privacy || ctx.ended || !player || player.isEmpty || player.alive || player.actualRole !== "moonchild" || !player.participantId) return false;
+  if (game.phase !== "day" || ctx.privacy || ctx.ended || !player || player.isEmpty || isTrulyAlive(player) || player.actualRole !== "moonchild" || !player.participantId) return false;
   const query = createRulesQuery(game, { registry: ctx.registry, script: ctx.script ?? null, semantics: CANONICAL_ABILITY_SEMANTICS });
   const me = { playerId: player.id, participantId: player.participantId };
   if (moonchildHasChosen(query, me)) return false;

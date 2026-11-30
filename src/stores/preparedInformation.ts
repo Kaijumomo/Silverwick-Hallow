@@ -12,6 +12,7 @@ import { planInformationDelivery, applyInformationDeliveryPlan } from "./informa
 import { participantStepKey, planNightStepStatus } from "./nightProgress";
 import type { ParticipantBinding } from "./abilityResolution";
 import type { CurrentParticipantRef, InformationValue, PreparedInformationCharacter, PreparedInformationRecord, Script, StorytellerLobbyRecord } from "./types";
+import { isTrulyAlive } from "./lifeState";
 
 export type PreparationEnvironment = { registry: RoleRegistry; script: Script | null };
 const binding = z.object({ playerId: z.string().min(1), participantId: z.string().min(1) }).strict();
@@ -51,7 +52,7 @@ const alreadyCommunicated = (game: StorytellerLobbyRecord, source: ParticipantBi
  * RulesQuery decides truth; reminders are inspected only for lifecycle integrity. */
 export function preparationAvailability(game: StorytellerLobbyRecord, source: ParticipantBinding, role: PreparedInformationCharacter, environment: PreparationEnvironment): { ok: true; mode: "verified" | "storyteller" } | { ok: false; message: string } {
   const player = boundParticipant(game, source);
-  if (!player || !player.packetEpoch || !player.alive) return refuse("This player's current identity is unavailable for preparation.");
+  if (!player || !player.packetEpoch || !isTrulyAlive(player)) return refuse("This player's current identity is unavailable for preparation.");
   const definition = environment.registry.get(role);
   if (!definition || !isCanonicalRole(definition) || !environment.script) return refuse("This information is not supported by the current script.");
   const wake = wakeIdentity(player, environment.registry);

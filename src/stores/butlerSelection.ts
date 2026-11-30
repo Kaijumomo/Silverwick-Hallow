@@ -11,6 +11,7 @@ import { StorytellerGamePersistedSchema } from "./schemas";
 import { applyReminderPlan, planReminderTransaction, type ReminderIntent } from "./reminderResolution";
 import type { ParticipantBinding } from "./abilityResolution";
 import type { Script, StorytellerLobbyRecord } from "./types";
+import { isTrulyAlive } from "./lifeState";
 
 /** Official Butler procedure: record the player's chosen Master. This is
  * private notation only. Neither Voting nor RulesQuery reads this selection;
@@ -39,7 +40,7 @@ export function butlerSelectionContext(game: StorytellerLobbyRecord, script: Scr
 export function butlerSelectionAvailability(game: StorytellerLobbyRecord, source: ParticipantBinding, environment: ButlerSelectionEnvironment): { ok: true } | { ok: false; message: string } {
   const player = boundParticipant(game, source);
   if (game.phase !== "night" || game.day < 1) return refuse("Choose the Butler's Master during Night.");
-  if (!player || !player.packetEpoch || !player.alive || player.actualRole !== "butler") return refuse("This living Butler's identity is no longer available.");
+  if (!player || !player.packetEpoch || !isTrulyAlive(player) || player.actualRole !== "butler") return refuse("This living Butler's identity is no longer available.");
   const role = environment.registry.get("butler");
   if (!environment.script || !role || !isCanonicalRole(role)) return refuse("This Butler action is not supported by the current script.");
   const query = createRulesQuery(game, environment);

@@ -3,6 +3,7 @@ import { toldRoleChangeIntents } from "@/stores/roleResolution";
 import { scarletWomanSuccession } from "./scarletWoman";
 import { recluseRegistrationChoice } from "./informationSupport";
 import { answerOf, ask, deathAttempt, firstParticipant, FOOL_SPEND_MANUAL, lifeOperation, nameOf, outcome, deathOf } from "./shared";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * Slayer -- GUIDED Day public claim. docs/ai/PHASE10F_CHARACTER_RULES_MATRIX.md
@@ -34,7 +35,7 @@ export const SLAYER: AbilityDescriptor = {
   hooks: ["targeting", "registration", "death"],
   presentation: { complexity: "simple", action: "Publicly choose a player" },
   evaluator: (context) => {
-    if (!context.actor.player.alive) return { kind: "notApplicable", message: "A dead Slayer has no ability -- there is no real Slayer shot to record." };
+    if (!isTrulyAlive(context.actor.player)) return { kind: "notApplicable", message: "A dead Slayer has no ability -- there is no real Slayer shot to record." };
     const use = { kind: "useAbility" as const, target: context.actor.binding };
     const spent = () => outcome([lifeOperation([use])]);
     // A Drunk or Marionette shown the Slayer has no ability: the shot is spent and nobody dies, exactly as when poisoned.

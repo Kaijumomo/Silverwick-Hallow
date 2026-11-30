@@ -8,6 +8,7 @@ import { iconUrlFor } from "@/data/iconUrl";
 import type { STPlayerRecord } from "@/stores/types";
 import type { V6Ctx } from "../ctx";
 import { flash } from "../v6Store";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * SV-1c: the Klutz's public Day choice (https://wiki.bloodontheclocktower.com/Klutz), on the Moonchild's Day row and "!" (PO direction,
@@ -22,7 +23,7 @@ const queryOf = (ctx: V6Ctx) => createRulesQuery(ctx.game, { registry: ctx.regis
 /** The dead Klutz who learned they died during last night or today, and has not chosen yet. */
 export function klutzAwaitingChoice(ctx: V6Ctx, player: STPlayerRecord | undefined): boolean {
   const { game } = ctx;
-  if (game.phase !== "day" || ctx.privacy || ctx.ended || !player || player.isEmpty || player.alive || player.actualRole !== "klutz" || player.abilityUsed || !player.participantId) return false;
+  if (game.phase !== "day" || ctx.privacy || ctx.ended || !player || player.isEmpty || isTrulyAlive(player) || player.actualRole !== "klutz" || player.abilityUsed || !player.participantId) return false;
   return klutzLearnedDeath(queryOf(ctx), { playerId: player.id, participantId: player.participantId });
 }
 

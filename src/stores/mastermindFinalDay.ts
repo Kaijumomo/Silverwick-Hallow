@@ -65,7 +65,7 @@ export function captureMastermindFinalDay(before: StorytellerLobbyRecord, after:
   for (const player of participants(before)) {
     const role = environment.registry.get(player.actualRole);
     if (player.actualRole !== "mastermind" || !role || !isCanonicalRole(role) || player.id === executed.id) continue;
-    if (player.alive) {
+    if (isTrulyAlive(player)) {
       const functions = query.abilityFunctions(bindingOf(player));
       if (!functions.known) doubtful ??= player;
       else if (functions.value) { working ??= player; }
@@ -216,7 +216,7 @@ export function mastermindNightDeathLine(game: StorytellerLobbyRecord, environme
   const players = ordinary(game);
   const isDemonRole = (role: string | undefined) => !!role && environment.registry.get(role)?.type === "demon";
   if (players.some((player) => isTrulyAlive(player) && isDemonRole(player.actualRole))) return null;
-  if (!players.some((player) => player.alive && player.actualRole === "mastermind")) return null;
+  if (!players.some((player) => isTrulyAlive(player) && player.actualRole === "mastermind")) return null;
   const night = game.lifeEventWindow.events.some((event) => event.kind === "death" && event.moment.phase === "night"
     && isDemonRole(event.actualRoleAtEvent ?? game.players[event.subject.playerId]?.actualRole));
   return night ? MASTERMIND_NIGHT_DEATH_LINE : null;

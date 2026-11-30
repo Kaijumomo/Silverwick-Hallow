@@ -5,6 +5,7 @@ import type { LifeEvent } from "@/stores/types";
 import { isDeathEvent, mayBeDeathAs } from "@/stores/lifeEvents";
 import { nightTriggerStepKey } from "@/stores/nightProgress";
 import { nameOf, outcome, participantsOf } from "./shared";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * Sweetheart -- GUIDED (SV-1b, Sects & Violets). https://wiki.bloodontheclocktower.com/Sweetheart (saved revision 2704)
@@ -58,7 +59,7 @@ export const SWEETHEART: AbilityDescriptor = {
     const me = context.actor.binding;
     const actor = query.participant(me);
     if (!actor) return { kind: "illegal", message: "The Sweetheart's seat changed." };
-    if (actor.alive) return { kind: "notApplicable", message: "The Sweetheart's ability works when she dies." };
+    if (isTrulyAlive(actor)) return { kind: "notApplicable", message: "The Sweetheart's ability works when she dies." };
     const bookkeeping: AbilityOperation[] = [];
     if (!context.trigger) {
       // The Day action: her death today, marked so the next Night does not ask again.

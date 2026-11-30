@@ -1,6 +1,7 @@
 import { PIT_HAG_SOURCE } from "@/stores/gameRuleFactRegistry";
 import { participantStepKey } from "@/stores/nightProgress";
 import type { StorytellerLobbyRecord, STPlayerRecord } from "@/stores/types";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * PO review 2026-11-21 (SV-2c): the players a Snake Charmer swap or a Fang Gu jump changed tonight, to be woken and shown
@@ -34,7 +35,7 @@ export function charactersToReveal(game: StorytellerLobbyRecord, roleId: "snakec
   const out: STPlayerRecord[] = [];
   for (const record of records) {
     const player = Object.values(game.players).find((p) => p.participantId === participantOf(record));
-    if (!player || !player.alive || player.actualRole !== toRole(record) || out.includes(player)) continue;
+    if (!player || !isTrulyAlive(player) || player.actualRole !== toRole(record) || out.includes(player)) continue;
     out.push(player);
   }
   // The new Demon first, as the wiki wakes them (Snake Charmer); the new Fang Gu is alone.

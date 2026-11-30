@@ -7,6 +7,7 @@ import type { RulesQuery } from "@/stores/rulesQuery";
 import { answerOf, ask, deathAttempt, mayorBounceOffered, firstParticipant, followUpParticipant, lifeOperation, nameOf, nothing, subjectId, survivedOutcome, tokenOutcome, requireLivingActor, deathOf } from "./shared";
 import { grandmotherFollows } from "./grandmotherRider";
 import { scarletWomanSuccession } from "./scarletWoman";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * Imp -- GUIDED, with the narrow Scarlet Woman dependency.
@@ -64,7 +65,7 @@ function successor(context: AbilityEvaluationContext): { binding: ParticipantBin
     candidates = [];
     const chosen = followUpParticipant(context, context.inputs, SUCCESSOR);
     if (chosen && "refusal" in chosen) return { evaluation: chosen.refusal };
-    const possible = seated.filter(player => player!.alive && !player!.isTraveler && player!.participantId !== context.actor.binding.participantId);
+    const possible = seated.filter(player => isTrulyAlive(player!) && !player!.isTraveler && player!.participantId !== context.actor.binding.participantId);
     // An existing explicit Storyteller choice of a definite Minion does not
     // depend on how an unchosen Spy/Recluse registers. With no such choice,
     // every possible candidate matters to the automatic selection.
@@ -130,7 +131,7 @@ export const IMP: AbilityDescriptor = {
           { id: replacementId, kind: "participant", source: "storyteller", label: `The player who dies instead of ${mayor}` });
         if ("refusal" in chosen) return chosen.refusal;
         const other = context.query.participant(chosen.binding)!;
-        if (!other.alive) return { kind: "illegal", message: "Choose a living player to die instead." };
+        if (!isTrulyAlive(other)) return { kind: "illegal", message: "Choose a living player to die instead." };
         if (chosen.binding.participantId === target.participantId) return { kind: "illegal", message: `Choose a player other than ${mayor}.` };
         if (chosen.binding.participantId === context.actor.binding.participantId) {
           return { kind: "unsupported", message: "The Imp would die through the Mayor's bounce: whether a Minion becomes the Imp is not modeled. Resolve the whole action manually." };

@@ -11,6 +11,7 @@ import { seatedParticipants, useTargetPicker } from "@/features/abilities/abilit
 import type { RoleId, STPlayerRecord, StorytellerLobbyRecord } from "@/stores/types";
 import type { V6Ctx } from "../ctx";
 import { chooseAsk, flash, useV6Ui } from "../v6Store";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /**
  * SV-5f: the Juggler's guesses on the Day card (PO build approval 2026-11-23; proposal sections 14.1, 36-38; Q6 A, Q16 A).
@@ -37,7 +38,7 @@ const queryOf = (ctx: V6Ctx, game: StorytellerLobbyRecord = ctx.game) =>
 /** A living real Juggler on their first Day as the Juggler, in the Day, outside Privacy Mode. */
 export function jugglerMayGuess(ctx: Pick<V6Ctx, "privacy" | "ended">, game: StorytellerLobbyRecord, player: STPlayerRecord | undefined): player is STPlayerRecord {
   return game.phase === "day" && !ctx.privacy && !ctx.ended && !!player && !player.isEmpty && !!player.participantId
-    && player.alive && player.actualRole === "juggler" && jugglerFirstDay(player, game) === game.day;
+    && isTrulyAlive(player) && player.actualRole === "juggler" && jugglerFirstDay(player, game) === game.day;
 }
 
 /** Today's guesses and whether they are marked done. */

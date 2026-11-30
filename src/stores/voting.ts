@@ -8,6 +8,7 @@ import type { VoteResponse, VotingBinding, VotingDayState, VotingIntent, VotingR
 import { isCanonicalRole } from "@/data/canonical";
 import { invalidateVotingLifeEvidence, planRemovedVotingReminders } from "./sourceAbilityLifecycle";
 import { interactionCoverageEligibility } from "@/abilities/automationEligibility";
+import { isTrulyAlive } from "./lifeState";
 export type { VotingDayState, VotingIntent, VotingRound } from "./votingTypes";
 
 export type VotingPlanResult = { ok: true; changed: boolean; game: StorytellerLobbyRecord; manualReason?: string } | LifeRefusal;
@@ -27,7 +28,7 @@ export function virginNominationOutcome(game: StorytellerLobbyRecord, nominator:
   const source = boundParticipant(game, nominee);
   const actor = boundParticipant(game, nominator);
   const manual = (reason: string): VirginNominationOutcome => ({ kind: "manual", reason });
-  if (!environment || !source || !actor || !source.alive || source.actualRole !== "virgin" || !canonical("virgin", environment))
+  if (!environment || !source || !actor || !isTrulyAlive(source) || source.actualRole !== "virgin" || !canonical("virgin", environment))
     return manual("Resolve this first nomination using the official character instructions.");
   const query = createRulesQuery(game, environment);
   const coverage = interactionCoverageEligibility(query);
@@ -46,7 +47,7 @@ export function virginNominationOutcome(game: StorytellerLobbyRecord, nominator:
  * the entire character action to remain Manual. */
 export function bureaucratActionEligibility(game: StorytellerLobbyRecord, source: VotingBinding, environment?: RulesQueryEnvironment): QueryAnswer<boolean> {
   const player = boundParticipant(game, source);
-  if (!player || !player.alive || player.actualRole !== "bureaucrat" || !environment || !canonical("bureaucrat", environment))
+  if (!player || !isTrulyAlive(player) || player.actualRole !== "bureaucrat" || !environment || !canonical("bureaucrat", environment))
     return { known: false, reason: "This Bureaucrat action is not verified." };
   const query = createRulesQuery(game, environment);
   const coverage = interactionCoverageEligibility(query, ["bureaucrat"]);
@@ -83,7 +84,7 @@ export function reconcileVotingDependencies(previous: StorytellerLobbyRecord | n
   const voting = next.voting!;
   const modifiers = voting.modifiers.filter(m => {
     const source = boundParticipant(next, m.source);
-    return m.appliesDay >= next.day && source?.alive && source.actualRole === "bureaucrat" && !!boundParticipant(next, m.target);
+    return m.appliesDay >= next.day && !!source && isTrulyAlive(source) && source.actualRole === "bureaucrat" && !!boundParticipant(next, m.target);
   });
   const rounds = invalidateVotingLifeEvidence(previous, next, voting.rounds);
   const changed = modifiers.length !== voting.modifiers.length || rounds.some((round, i) => round !== voting.rounds[i]);
@@ -135,7 +136,7 @@ export function voteWeight(game: StorytellerLobbyRecord, voter: VotingBinding, e
   const modifiers = currentVotingState(game).modifiers.filter(m => m.appliesDay === game.day && m.target.participantId === voter.participantId);
   for (const modifier of modifiers) {
     const source = boundParticipant(game, { playerId: modifier.source.playerId, participantId: modifier.source.participantId });
-    if (!source || !source.alive || source.actualRole !== "bureaucrat") continue;
+    if (!source || !isTrulyAlive(source) || source.actualRole !== "bureaucrat") continue;
     if (!environment) return { known: false, reason: "Review the Bureaucrat's ability before counting this vote." };
     if (!canonical("bureaucrat", environment)) return { known: false, reason: "This Bureaucrat definition is not verified. Choose the vote contribution explicitly." };
     const functions = bureaucratActionEligibility(game, { playerId: source.id, participantId: source.participantId! }, environment);
@@ -211,7 +212,7 @@ export function planVoting(game: StorytellerLobbyRecord, intent: VotingIntent, e
     }
     state.modifiers = state.modifiers.filter(m => {
       const source = boundParticipant(next, m.source);
-      return m.appliesDay >= game.day && !!source && source.alive && source.actualRole === "bureaucrat" && !!boundParticipant(next, m.target);
+      return m.appliesDay >= game.day && !!source && isTrulyAlive(source) && source.actualRole === "bureaucrat" && !!boundParticipant(next, m.target);
     });
     recompute(state);
     state.revision++;
@@ -225,7 +226,7 @@ export function planVoting(game: StorytellerLobbyRecord, intent: VotingIntent, e
     const player = boundParticipant(game, intent.source);
     if (!source || !target) return stale();
     if (source.participantId === target.participantId) return refuse("The Bureaucrat must choose another player.");
-    if (player?.actualRole !== "bureaucrat" || !player.alive) return refuse("Choose a living current Bureaucrat as the source.");
+    if (player?.actualRole !== "bureaucrat" || !isTrulyAlive(player)) return refuse("Choose a living current Bureaucrat as the source.");
     if (!canonical("bureaucrat", environment)) return refuse("This character is not the verified Bureaucrat. Use an explicit voting adjustment instead.");
     const functioning = bureaucratActionEligibility(game, intent.source, environment);
     if (!functioning.known)
@@ -285,7 +286,7 @@ export function planVoting(game: StorytellerLobbyRecord, intent: VotingIntent, e
       id: intent.roundId, mode: intent.mode, nominator, nominee, order, responses: [],
       threshold: Math.max(1, intent.mode === "exile" ? Math.ceil(seated.length / 2) : Math.ceil(alive / 2)),
       status: "voting", result: null, tally: 0,
-      virginPending: intent.mode === "nomination" && to.alive && to.actualRole === "virgin" && canonical("virgin", environment) && !to.abilityUsed, contextStamp: "",
+      virginPending: intent.mode === "nomination" && isTrulyAlive(to) && to.actualRole === "virgin" && canonical("virgin", environment) && !to.abilityUsed, contextStamp: "",
       executionEventIds: game.lifeEventWindow.events.filter(e => e.kind === "execution" && e.moment.day === game.day).map(e => e.id),
     };
     // Verified non-triggers need no extra interaction. A trigger waits only

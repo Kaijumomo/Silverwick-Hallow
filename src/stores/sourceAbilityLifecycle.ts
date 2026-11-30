@@ -2,10 +2,14 @@ import { isCanonicalRole } from "@/data/canonical";
 import { applyEffectPlan, planEffectTransaction, type EffectPlan } from "./effectResolution";
 import { applyReminderPlan, planReminderTransaction, type ReminderPlan } from "./reminderResolution";
 import { historyId } from "./history";
+import { isTrulyAlive } from "./lifeState";
 import { planButlerReminderCleanup } from "./butlerReminders";
 import type { RulesQueryEnvironment } from "./rulesQuery";
 import type { CurrentParticipantRef, ParticipantId, StorytellerLobbyRecord } from "./types";
 import type { VotingModifier, VotingRound } from "./votingTypes";
+
+/** Mechanical life of a possibly missing seat (a hidden life counts as alive: the Vigormortis keeps its Minion's ability while it lives on). */
+const isLiving = (player: StorytellerLobbyRecord["players"][string] | undefined): boolean => !!player && isTrulyAlive(player);
 
 /** One shared comparison for Life evidence, including ordered transitions
  * whose final alive/dead value happens to equal their starting value. */
@@ -69,7 +73,7 @@ export function planSourceAbilityLoss(
   const keeps = (id: ParticipantId): boolean => Object.values(game.players).some((holder) => !holder.isEmpty && holder.participantId === id &&
     holder.effects.some((effect) => effect.type === "retainsAbility" && effect.state === "active" && effect.sourceCharacter === "vigormortis" &&
       effect.sourceParticipant?.kind === "participant" && game.players[effect.sourceParticipant.playerId]?.participantId === effect.sourceParticipant.participantId &&
-      !!game.players[effect.sourceParticipant.playerId]?.alive && lostIn.has(id) && !lostIn.has(effect.sourceParticipant.participantId)));
+      isLiving(game.players[effect.sourceParticipant.playerId]) && lostIn.has(id) && !lostIn.has(effect.sourceParticipant.participantId)));
   const lost: ReadonlySet<ParticipantId> = new Set([...lostIn].filter((id) => !keeps(id)));
   for (const player of Object.values(game.players)) {
     if (player.isEmpty || !player.participantId) continue;

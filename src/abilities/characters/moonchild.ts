@@ -3,6 +3,7 @@ import type { ParticipantBinding } from "@/stores/abilityResolution";
 import type { RulesQuery } from "@/stores/rulesQuery";
 import type { AbilityOperation } from "@/stores/abilityResolution";
 import { ask, deathAttempt, firstParticipant, lifeOperation, nothing, outcome, tokenOutcome, deathOf } from "./shared";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 export const MOONCHILD_CHOICE = "moonchildChoice";
 /** A choice the Storyteller recorded for an EVIL player: nothing happens, so it draws no token, but it is kept in the game (Undo reverses it)
@@ -63,7 +64,7 @@ export const MOONCHILD: AbilityDescriptor = {
     const { query } = context;
     const actor = query.participant(context.actor.binding);
     if (!actor) return { kind: "illegal", message: "The Moonchild's seat changed." };
-    if (actor.alive) return { kind: "notApplicable", message: "The Moonchild is alive: the ability works only after they learn they died." };
+    if (isTrulyAlive(actor)) return { kind: "notApplicable", message: "The Moonchild is alive: the ability works only after they learn they died." };
     if (context.simulated || !context.functioning) return nothing();
     const moment = query.moment();
     if (!moment || moment.phase !== "night") return { kind: "notApplicable", message: "The Moonchild's choice resolves at Night." };

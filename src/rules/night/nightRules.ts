@@ -1,6 +1,7 @@
 import type { RoleRegistry } from "@/data/roleRegistry";
 import type { GameRuleFactRecord, STPlayerRecord } from "@/stores/types";
 import { wakeIdentity } from "@/stores/wakeIdentity";
+import { isTrulyAlive } from "@/stores/lifeState";
 
 /** Phase 10G: `gameRuleFacts` (Current State) lets presentation say whether
  * the Toymaker skip is recorded; it never gates a mechanic here. */
@@ -12,7 +13,7 @@ export type NightContext = { fabled?: string[]; lorics?: string[]; day?: number;
 
 export function evilInformationPolicy(players: STPlayerRecord[], registry: RoleRegistry, context: NightContext = {}) {
   const seated = players.filter(p => !p.isEmpty);
-  const active = seated.filter(p => p.alive);
+  const active = seated.filter(p => isTrulyAlive(p));
   const has = (id: string) => seated.some(p => p.actualRole === id);
   const hasAlive = (id: string) => active.some(p => p.actualRole === id);
   const count = seated.filter(p => !p.isTraveler).length;

@@ -19,7 +19,7 @@ export function incompleteSuccessionReason(
   // Multi-death batches can remove an impairment source before a later death.
   // B4 supports one death per automatic action; do not pretend a single query
   // proves every intermediate state in an exceptional compound batch.
-  if (deaths.length > 1 && Object.values(query.game.players).some(p => !p.isEmpty && p.alive && p.actualRole === "scarletwoman"))
+  if (deaths.length > 1 && Object.values(query.game.players).some(p => !p.isEmpty && isTrulyAlive(p) && p.actualRole === "scarletwoman"))
     return "Scarlet Woman succession across multiple deaths requires manual resolution.";
   for (const death of deaths) {
     const succession = scarletWomanSuccession(query, death.target, action.roleId === "slayer" ? "slayer" : undefined, death.kind === "death" ? death.livesOn : undefined);

@@ -11,7 +11,7 @@ import type { ExecutionOutcome, STPlayerRecord, StorytellerLobbyRecord } from "@
 import type { VotingIntent } from "@/stores/votingTypes";
 import type { V6Ctx } from "../ctx";
 import { chooseAsk, confirmAsk, flash } from "../v6Store";
-import { hasHiddenLife } from "@/stores/lifeState";
+import { hasHiddenLife, isTrulyAlive } from "@/stores/lifeState";
 import { executedLine } from "./advance";
 
 /**
@@ -43,7 +43,7 @@ export function executeOffered(ctx: V6Ctx, player: STPlayerRecord | undefined): 
   // A dead player can only be "executed" in the Day (recorded as already dead): at night there is no death left to record.
   // BM-2: a Zombuul who registers as dead but lives on can still die, Day or night.
   if (!player.alive && !hasHiddenLife(player) && game.phase !== "day") return false;
-  if (player.alive && player.actualRole === "mutant") return true;
+  if (isTrulyAlive(player) && player.actualRole === "mutant") return true;
   const query = createRulesQuery(game, { registry: ctx.registry, script: ctx.script ?? null, semantics: CANONICAL_ABILITY_SEMANTICS });
   return madnessAllowsExecution(query, { playerId: player.id, participantId: player.participantId });
 }
@@ -53,7 +53,7 @@ export function nightExecutionWarning(player: STPlayerRecord, players: Readonly<
   if (player.actualRole === "saint") return `${player.name || "The Saint"} is the Saint: an execution may end the game. Check before ending.`;
   // SV-4d: "If the good player is executed, evil wins": the Good Twin of a standing pair.
   const pair = twinPairOf(players);
-  if (pair.kind === "single" && pair.valid && pair.good?.id === player.id && (pair.evil.alive || pair.evil.effects.some((effect) => effect.state === "active" && effect.type === "retainsAbility"))) return `${player.name || "The Good Twin"} is the Good Twin: an execution may end the game. Check before ending.`;
+  if (pair.kind === "single" && pair.valid && pair.good?.id === player.id && (isTrulyAlive(pair.evil) || pair.evil.effects.some((effect) => effect.state === "active" && effect.type === "retainsAbility"))) return `${player.name || "The Good Twin"} is the Good Twin: an execution may end the game. Check before ending.`;
   return null;
 }
 
@@ -70,7 +70,7 @@ export function executedToday(game: StorytellerLobbyRecord): boolean {
 
 /** SV-5e3: a living Mutant whose ability is known not to work (drunk or poisoned), and who is not also mad from a working Cerenovus. */
 export function mutantNotWorking(ctx: V6Ctx, player: STPlayerRecord): boolean {
-  if (!player.alive || player.actualRole !== "mutant" || !player.participantId) return false;
+  if (!isTrulyAlive(player) || player.actualRole !== "mutant" || !player.participantId) return false;
   const query = createRulesQuery(ctx.game, { registry: ctx.registry, script: ctx.script ?? null, semantics: CANONICAL_ABILITY_SEMANTICS });
   const binding = { playerId: player.id, participantId: player.participantId };
   if (madnessAllowsExecution(query, binding)) return false;

@@ -133,7 +133,7 @@ export function computeNightOrder(
 
   // Real Lunatic procedure is separate from the perceived Demon's procedure.
   // It precedes the real Demon so chosen targets can be conveyed in person.
-  const lunatics = seated.filter(p => p.actualRole === "lunatic" && p.alive);
+  const lunatics = seated.filter(p => p.actualRole === "lunatic" && isTrulyAlive(p));
   for (const p of lunatics) {
     const shown = wakeIdentity(p, registry);
     if (!shown) continue;
@@ -159,11 +159,11 @@ export function computeNightOrder(
       continue;
     }
     if (!player.actualRole) continue;
-    if (isFirstNight && player.alive && FIRST_NIGHT_ADMIN.has(player.actualRole) &&
+    if (isFirstNight && isTrulyAlive(player) && FIRST_NIGHT_ADMIN.has(player.actualRole) &&
         registry.get(player.actualRole)?.provenance?.status !== "homebrew" &&
         !["poppygrower", "magician"].includes(player.actualRole)) {
       const actual = canonicalRolesIfKnown(player.actualRole);
-      const demon = actual?.id === "marionette" ? seated.find(q => q.alive && registry.get(q.actualRole)?.type === "demon") : undefined;
+      const demon = actual?.id === "marionette" ? seated.find(q => isTrulyAlive(q) && registry.get(q.actualRole)?.type === "demon") : undefined;
       if (actual && demon) global(participantScopedStepKey("admin", player.participantId, actual.id), actual.name + " — wakes the Demon",
         `Wake ${demon.name} (the Demon). Show THIS PLAYER IS, then the Marionette token, and point to ${player.name}. The Marionette is not woken and does not learn the Demon.`, at(actual.id),
         { participantId: player.participantId });
@@ -178,17 +178,17 @@ export function computeNightOrder(
     const canonical = isCanonicalRole(roleDef);
     // A player the Shabaloth regurgitated tonight has their ability back: a character whose ability only works on the first night
     // (no other-night wake) is listed at its first-night position with its first-night instruction.
-    const reborn = !isFirstNight && !!roleDef.firstNight && !roleDef.otherNight && player.alive && hasEffect(player, "shabalothAlive") &&
+    const reborn = !isFirstNight && !!roleDef.firstNight && !roleDef.otherNight && isTrulyAlive(player) && hasEffect(player, "shabalothAlive") &&
       player.effects.some((effect) => effect.type === "shabalothAlive" && effect.appliedAt?.phase === "night" && effect.appliedAt.day === context.day);
     // SV-1d (https://wiki.bloodontheclocktower.com/Barber): a living player the Barber's swap made a character whose ability works only on
     // the first night learns "at that point" (Glossary). The swap marks that step for tonight; it is listed right after the Barber's step
     // with its first-night instruction, and answered by hand.
-    const swappedIn = !isFirstNight && !reborn && canonical && !!roleDef.firstNight && !roleDef.otherNight && player.alive &&
+    const swappedIn = !isFirstNight && !reborn && canonical && !!roleDef.firstNight && !roleDef.otherNight && isTrulyAlive(player) &&
       !FIRST_NIGHT_ADMIN.has(roleId) && context.day !== undefined && !!context.nightProgress?.[`${context.day}:${participantStepKey(player.participantId, roleId)}`];
     // SV-4c (https://wiki.bloodontheclocktower.com/Evil_Twin): the Twins are introduced on the first night. On a later night the row returns only
     // when the pair needs it again: it broke (both the same alignment, a Pit-Hag-made Evil Twin with no Good Twin chosen) or was re-chosen
     // since the Evil Twin's step was last done. Derived from the markers and the recorded steps, so Undo and reload need nothing.
-    const twinAgain = !isFirstNight && !reborn && !swappedIn && canonical && roleId === "eviltwin" && !isDeceived && player.alive && !player.isTraveler && context.day !== undefined && (() => {
+    const twinAgain = !isFirstNight && !reborn && !swappedIn && canonical && roleId === "eviltwin" && !isDeceived && isTrulyAlive(player) && !player.isTraveler && context.day !== undefined && (() => {
       const pair = twinPairOf(players);
       // A row done tonight stays tonight (done), exactly as the Philosopher's does; it is gone from the next night.
       const doneTonight = context.nightProgress?.[`${context.day}:${participantStepKey(player.participantId, roleId)}`]?.status === "done";
@@ -232,8 +232,8 @@ export function computeNightOrder(
     // https://wiki.bloodontheclocktower.com/Vigormortis : a Minion the Vigormortis kills at night keeps its
     // ability while the Vigormortis lives. Which Minions were killed that way is not tracked, so the row is
     // shown for any dead Minion and the Storyteller is told exactly when to wake it.
-    const keptMinion = !isFirstNight && !player.alive && registry.get(player.actualRole)?.type === "minion" &&
-      seated.some(p => p.alive && p.actualRole === "vigormortis");
+    const keptMinion = !isFirstNight && !isTrulyAlive(player) && registry.get(player.actualRole)?.type === "minion" &&
+      seated.some(p => isTrulyAlive(p) && p.actualRole === "vigormortis");
     // WP-5: a Minion the Vigormortis killed carries the official HAS ABILITY reminder, which already
     // says it keeps the ability: that row needs no advisory. Only an unmarked dead Minion keeps the old note.
     const markedKept = keptMinion && hasEffect(player, "retainsAbility");
@@ -324,8 +324,8 @@ function gainedSteps(seated: (STPlayerRecord & { participantId: string })[], reg
     if (!isFirstNight && gained === "grandmother") continue;
     if (!isFirstNight && gained === "juggler" && (day === undefined || record.appliedAt?.day === undefined || day !== record.appliedAt.day + 1)) continue;
     const afterDeath = DEATH_CHECKS.has(gained);
-    if (afterDeath && (player.alive || !diedTodayOrTonight(player, context))) continue;
-    if (!player.alive && !afterDeath) continue;
+    if (afterDeath && (isTrulyAlive(player) || !diedTodayOrTonight(player, context))) continue;
+    if (!isTrulyAlive(player) && !afterDeath) continue;
     const prompt = firstPass ? (role.firstNightPrompt ?? role.firstNightReminder ?? role.ability ?? "") : (role.otherNightPrompt ?? role.otherNightReminder ?? role.ability ?? "");
     if (!prompt.trim()) continue;
     let advisory = `Gained from the ${own.name}.`;
@@ -334,7 +334,7 @@ function gainedSteps(seated: (STPlayerRecord & { participantId: string })[], reg
       advisory += " Impaired: simulate the procedure as appropriate; do not apply a functioning ability or assume truthful information.";
     out.push({ player, step: {
       kind: "player", stepKey: participantStepKey(player.participantId, gained), playerId: player.id, participantId: player.participantId,
-      playerName: player.name, seat: player.seat, alive: player.alive,
+      playerName: player.name, seat: player.seat, alive: isTrulyAlive(player),
       effectiveRoleId: gained, effectiveRoleName: role.name, roleType: role.type, prompt, reminder: role.ability ?? "", order, advisory,
       isDeceived: false, actualRoleId: player.actualRole, actualRoleName: own.name, shownRoleId: gained, gainedFrom: player.actualRole,
     } });
