@@ -33,7 +33,7 @@ import { wakeIdentity } from "./wakeIdentity";
 import { gainedRoleOf } from "./gainedAbility";
 import { runsGainedAbility } from "@/abilities/characters/passiveRules";
 import { exorcisedDemonReason } from "@/abilities/characters/exorcist";
-import { GOON_SOURCE, goonCuts, goonOperations, goonRider, withRiderOperations } from "@/abilities/characters/goon";
+import { GOON_RESOLVES_FIRST, GOON_SOURCE, goonCuts, goonOperations, goonRider, withRiderOperations } from "@/abilities/characters/goon";
 import type { MutationContext } from "./history";
 import type {
   ExecutionOutcome,
@@ -1011,7 +1011,7 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
   let goonFrom: number | undefined;
   if (goon.kind === "triggers") {
     if (goonCuts(goon) && functioning && !simulated) goonFrom = goon.cutAt;
-    else functioning = false;
+    else if (!GOON_RESOLVES_FIRST.has(request.roleId)) functioning = false;
   }
   // Slice 7: the verified trigger must be established from authoritative state
   // (Life Event Window with coverage); unknown is an explicit Storyteller

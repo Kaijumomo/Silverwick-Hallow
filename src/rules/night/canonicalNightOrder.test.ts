@@ -13,7 +13,7 @@ import { projectToSelf } from "@/stores/projections";
 
 const all = { id: "test", name: "Test", characters: [
   ...troubleBrewing.characters, ...sectsAndViolets.characters, ...badMoonRising.characters,
-  ...canonicalRoles(["poppygrower", "marionette", "magician", "legion", "king", "snitch", "atheist", "lilmonsta"]),
+  ...canonicalRoles(["poppygrower", "marionette", "magician", "legion", "king", "snitch", "atheist", "lilmonsta", "nightwatchman"]),
 ] };
 function game(roles: string[], changes: Record<string, Partial<STPlayerRecord>> = {}) {
   const players = Object.fromEntries(roles.map((id, seat) => [id, makeSTPlayer({
@@ -124,9 +124,11 @@ describe("state-sensitive and deceptive procedures", () => {
   it("SOL-10F-L6: a used, unverified once-per-game character is not suppressed by prose", () =>
     // SOL-10F-L6: prose-derived `oncePerGame` never suppresses a row -- the
     // unverified once-per-game character stays visible, marked used.
-    // (SV-5b made the Seamstress verified: its descriptor stops it waking once used. BM-4a did the same for the Courtier; the Assassin is still unverified.)
-    expect(wakes(generate(["assassin"], false, { assassin: { abilityUsed: true } }))).toEqual([
-      expect.objectContaining({ effectiveRoleId: "assassin", abilityUsed: true })]));
+    // (SV-5b made the Seamstress verified: its descriptor stops it waking once used. BM-4a did the same for the Courtier; the Nightwatchman is still unverified; BM-5a made the Assassin verified (below).)
+    expect(wakes(generate(["nightwatchman"], false, { nightwatchman: { abilityUsed: true } }))).toEqual([
+      expect.objectContaining({ effectiveRoleId: "nightwatchman", abilityUsed: true })]));
+  it("BM-5a: a used Assassin no longer wakes (verified descriptor, WAKES_UNTIL_USED)", () =>
+    expect(wakes(generate(["assassin"], false, { assassin: { abilityUsed: true } }))).toEqual([]));
   it("BM-4a: a used Courtier no longer wakes (verified descriptor, WAKES_UNTIL_USED)", () =>
     expect(wakes(generate(["courtier"], false, { courtier: { abilityUsed: true } }))).toEqual([]));
   it("SV-5b: a used Seamstress no longer wakes (verified descriptor, WAKES_UNTIL_USED)", () =>

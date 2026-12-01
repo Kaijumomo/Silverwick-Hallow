@@ -39,7 +39,7 @@ import { pitHagSourceTonight } from "./newCharacters";
 
 const semantics = CANONICAL_ABILITY_SEMANTICS;
 /** Characters whose whole action is tapped on the board (T30 design). Others keep the ability workspace. */
-const BOARD_ROLES = new Set(["innkeeper", "shabaloth", "gambler", "godfather", "professor", "moonchild", "vigormortis", "cerenovus", "pithag"]);
+const BOARD_ROLES = new Set(["innkeeper", "shabaloth", "gambler", "godfather", "professor", "assassin", "moonchild", "vigormortis", "cerenovus", "pithag"]);
 /** A player tapped on the board, then a character picked from the board's character picker (the Gambler's guess; SV-4a: the Cerenovus's
  * madness, a Townsfolk or an Outsider, tokens only, no player names). */
 const CHARACTER_PICKS: Record<string, { input: string; title: string; kicker: (target: string) => string; types?: RoleType[] }> = {

@@ -127,7 +127,7 @@ describe("10F architecture guards", () => {
 
   it("production semantics are EXACTLY the matrix-authorized guided proof / support characters (Slice 7)", () => {
     expect([...CANONICAL_ABILITY_SEMANTICS.keys()].sort()).toEqual(
-      ["alhadikhia", "barber", "cerenovus", "chef", "clockmaker", "courtier", "cultleader", "devilsadvocate", "dreamer", "empath", "eviltwin", "exorcist", "fanggu", "flowergirl", "fortuneteller", "gambler", "godfather", "goon", "gossip", "grandmother", "harlot", "imp", "innkeeper", "juggler", "klutz", "mathematician", "monk", "moonchild", "nodashii", "oracle", "philosopher", "pithag", "poisoner", "professor", "ravenkeeper", "sage", "sailor", "seamstress", "shabaloth", "slayer", "snakecharmer", "sweetheart", "tinker", "towncrier", "undertaker", "vigormortis", "vortox", "witch", "zombuul"]);
+      ["alhadikhia", "assassin", "barber", "cerenovus", "chef", "clockmaker", "courtier", "cultleader", "devilsadvocate", "dreamer", "empath", "eviltwin", "exorcist", "fanggu", "flowergirl", "fortuneteller", "gambler", "godfather", "goon", "gossip", "grandmother", "harlot", "imp", "innkeeper", "juggler", "klutz", "mathematician", "monk", "moonchild", "nodashii", "oracle", "philosopher", "pithag", "poisoner", "professor", "ravenkeeper", "sage", "sailor", "seamstress", "shabaloth", "slayer", "snakecharmer", "sweetheart", "tinker", "towncrier", "undertaker", "vigormortis", "vortox", "witch", "zombuul"]);
     // Negative proofs: Setup-owned, verified-Manual and dependency-only ids are never live semantics.
     for (const id of ["baron", "toymaker", "drunk", "scarletwoman"]) expect(CANONICAL_ABILITY_SEMANTICS.has(id), id).toBe(false);
   });

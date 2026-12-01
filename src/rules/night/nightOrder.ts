@@ -65,7 +65,7 @@ const DEATH_CHECKS = new Set(["ravenkeeper", "sage", "barber", "sweetheart", "mo
 const COMPLEX_ABILITIES = new Set(["alchemist", "cannibal", "amnesiac", "boffin", "apprentice"]);
 /** SV-3a: a once-per-game wake that stops waking once used (the Philosopher wakes "each night" until they choose; BM-4a the Courtier, "do not wake the Courtier for the rest of the game"; SV-5b the Seamstress,
  * whose page says "remove their night token from the night sheet"). The night it is used, its row stays (done). */
-const WAKES_UNTIL_USED = new Set(["philosopher", "seamstress", "courtier"]);
+const WAKES_UNTIL_USED = new Set(["philosopher", "seamstress", "courtier", "assassin"]);
 
 export function computeNightOrder(
   players: Record<PlayerId, STPlayerRecord>,

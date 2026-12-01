@@ -50,6 +50,11 @@ export const GOON: AbilityDescriptor = {
  * (the path). Kept as data so a new character is an explicit decision.
  */
 export const GOON_EXCLUDED_CHOICES: ReadonlySet<string> = new Set(["gossip", "barber", "professor", "klutz", "moonchild", "slayer"]);
+/**
+ * Choosers whose own ability resolves BEFORE the Goon's drunkenness reaches it (BM-5a): "If the Assassin attacks the Goon, the Goon dies and turns evil".
+ * A working Assassin that chooses the Goon still kills it; the rider still gives the Assassin the DRUNK and the Goon the alignment. Kept as data.
+ */
+export const GOON_RESOLVES_FIRST: ReadonlySet<string> = new Set(["assassin"]);
 /** Demons that attack several players one after the other: the Goon cuts the sequence at its place. */
 const ORDERED_ATTACKS: ReadonlySet<string> = new Set(["shabaloth"]);
 // The Al-Hadikhia is NOT an ordered attack: it points at all three players at once ("They may point at three players ... mark these players with

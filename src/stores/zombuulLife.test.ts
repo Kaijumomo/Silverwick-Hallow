@@ -259,7 +259,7 @@ describe("BM-2a architecture: the truth readers are a pinned list", () => {
   // A new reader of the hidden life must be added here on purpose: about 130 places read the table's life and must keep doing so
   // (counts, votes, nominations, the seat, every player and public surface). Player and public projections may never read it.
   const TRUTH_READERS = [
-    "abilities/automationEligibility.ts", "abilities/completeActionSafety.ts", "abilities/characters/barber.ts",
+    "abilities/automationEligibility.ts", "abilities/completeActionSafety.ts", "abilities/characters/assassin.ts", "abilities/characters/barber.ts",
     "abilities/characters/exorcist.ts", "abilities/characters/fanggu.ts", "abilities/characters/godfather.ts", "abilities/characters/gossip.ts", "abilities/characters/grandmotherRider.ts", "abilities/characters/imp.ts",
     "abilities/characters/nodashii.ts", "abilities/characters/passiveRules.ts", "abilities/characters/scarletWoman.ts",
     "abilities/characters/shabaloth.ts", "abilities/characters/shared.ts", "abilities/characters/slayer.ts",

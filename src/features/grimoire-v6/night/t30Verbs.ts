@@ -18,6 +18,7 @@ export const T30_VERBS: Record<string, string> = {
   nodashii: "The No Dashii chooses a player.",
   vigormortis: "The Vigormortis chooses a player. If that player is a Minion, they keep their ability and poison a neighbouring Townsfolk.",
   godfather: "An Outsider died today. The Godfather chooses a player: they die.",
+  assassin: "The Assassin might choose a player: they die, even if protected. Once per game.",
   professor: "The Professor might choose a dead player. If they are a Townsfolk, they are resurrected.",
   moonchild: "The Moonchild chose a good player in the Day: they die tonight unless protected.",
   ravenkeeper: "The Ravenkeeper died tonight and chooses a player. Show that player’s character token.",
