@@ -123,7 +123,8 @@ describe("every official token of every character in the pinned data can be plac
     const notation = labels.filter((label) => !byHand(label));
     for (const entry of offered) {
       const result = placeReminder("p0", player().participantId, entry);
-      if (effectForReminder(role.id, entry.label)) expect(result, `${role.id}: ${entry.label}`).toEqual({ ok: false, message: "An ABNORMAL mark is placed during the Night or the Day." });
+      // BM-5: the Po's 3 ATTACKS and the Pukka's POISONED record real state too; placed at Setup they are refused with the generic reason.
+      if (effectForReminder(role.id, entry.label)) expect(result, `${role.id}: ${entry.label}`).toEqual({ ok: false, message: role.id === "po" || role.id === "pukka" ? "This token is placed during the Night or the Day." : "An ABNORMAL mark is placed during the Night or the Day." });
       else if (byHand(entry.label)) expect(result, `${role.id}: ${entry.label}`).toEqual({ ok: false, message: "The Goon's DRUNK is placed during the Night, when a player chooses the Goon." });
       else expect(result, `${role.id}: ${entry.label}`).toEqual({ ok: true });
     }

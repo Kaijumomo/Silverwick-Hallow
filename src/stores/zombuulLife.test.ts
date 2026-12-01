@@ -278,7 +278,7 @@ describe("BM-2a architecture: the truth readers are a pinned list", () => {
     // BM-2 follow-up (mechanical life): every check of the HOLDER'S OWN life reads the truth. Rules and ability layers:
     "abilities/characters/alhadikhia.ts", "abilities/characters/klutz.ts", "abilities/characters/moonchild.ts", "abilities/characters/sweetheart.ts",
     "abilities/invocation.ts", "rules/night/nightRules.ts", "stores/butlerReminders.ts", "stores/butlerSelection.ts", "stores/executionAdvice.ts",
-    "stores/preparedInformation.ts", "stores/sourceAbilityLifecycle.ts", "stores/travelers.ts", "stores/voting.ts",
+    "stores/preparedInformation.ts", "stores/reminderEffects.ts" /* BM-5: a hand-placed POISONED token is refused on a dead Pukka by TRUE life */, "stores/sourceAbilityLifecycle.ts", "stores/travelers.ts", "stores/voting.ts",
     // Storyteller screens, each hidden in Privacy Mode (the Slayer status text reads the table life there). infoModel and travelers also feed the setup reveal a Demon or evil Traveller is shown: it follows the rules (a hidden-life Magician or Demon counts), as the Storyteller would show it in person.
     "features/grimoire-v6/day/gossip.ts", "features/grimoire-v6/day/juggler.ts", "features/grimoire-v6/day/klutz.ts", "features/grimoire-v6/day/moonchild.ts",
     "features/grimoire-v6/day/privateVisit.ts", "features/grimoire-v6/day/slayer.tsx", "features/grimoire-v6/day/sweetheart.ts", "features/grimoire-v6/day/tinker.ts",

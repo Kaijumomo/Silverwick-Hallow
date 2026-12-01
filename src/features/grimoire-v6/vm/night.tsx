@@ -115,7 +115,7 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
     const celebrated = success?.key === current.stepKey && success.game === game;
     let result = "", resultHint = "";
     // BM-5b: the Po that chose nobody tonight carries the official 3 ATTACKS token: one plain line says what that means for tomorrow.
-    const poChoseNobody = roleKey === "po" && resolved && !!game.players[current.playerId ?? ""]?.effects.some((effect) => effect.type === "poCharged" && effect.state === "active"
+    const poChoseNobody = roleKey === "po" && resolved && !!seat?.effects.some((effect) => effect.type === "poCharged" && effect.state === "active"
       && effect.appliedAt?.phase === "night" && effect.appliedAt.day === game.day);
     if (!inlineInformation) {
       if (poChoseNobody) {
@@ -135,7 +135,7 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
     const pukka = roleKey === "pukka" && engine.pukkaNight ? engine.pukkaNight : null;
     const nameOfPlayer = (id: string | undefined) => (id && game.players[id]?.name) || "The player";
     const pukkaMine = (effect: { sourceCharacter?: string; sourceParticipant?: { kind: string; participantId?: string } }) =>
-      effect.sourceCharacter === "pukka" && effect.sourceParticipant?.kind === "participant" && effect.sourceParticipant.participantId === game.players[current.playerId ?? ""]?.participantId;
+      effect.sourceCharacter === "pukka" && effect.sourceParticipant?.kind === "participant" && effect.sourceParticipant.participantId === seat?.participantId;
     const pukkaTonight = (effect: { appliedAt?: { phase: string; day?: number } }) => effect.appliedAt?.phase === "night" && effect.appliedAt.day === game.day;
     const pukkaDied = pukka && resolved ? Object.values(game.players).find((p) => !p.isEmpty && !p.alive && p.effects.some((e) => e.type === "poisoned" && e.lifetime.kind === "untilDawn" && pukkaMine(e) && pukkaTonight(e))) : undefined;
     const pukkaChosen = pukka && resolved && !pukka.notWoken ? Object.values(game.players).find((p) => !p.isEmpty && p.effects.some((e) => e.type === "poisoned" && e.lifetime.kind === "manual" && pukkaMine(e) && pukkaTonight(e))) : undefined;
