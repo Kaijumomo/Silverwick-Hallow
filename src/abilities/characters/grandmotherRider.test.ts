@@ -46,6 +46,7 @@ const KILLS: Record<string, (g: StorytellerLobbyRecord) => AbilityInputs> = {
   fanggu: (g) => ({ target: pick(g, GC) }),
   vigormortis: (g) => ({ target: pick(g, GC) }),
   shabaloth: (g) => ({ targets: pick(g, GC, "p4") }),
+  po: (g) => ({ target: pick(g, GC), triple: pick(g) }),
   alhadikhia: (g) => ({ chosen: pick(g, GC, "p4", "p5"),
     [choiceId(0, bind(g, GC))]: yes(false), [choiceId(1, bind(g, "p4"))]: yes(true), [choiceId(2, bind(g, "p5"))]: yes(true) }),
 };
@@ -203,9 +204,9 @@ describe("Grandmother rider -- architecture: no Demon kill skips it", () => {
   const files = readdirSync(dir).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"));
   /** Calls of the shared death gate whose cause is the Demon's. */
   const demonAttempts = (text: string) => (text.match(/deathAttempt\([^;]*?"demon"/g) ?? []).length;
-  const DEMONS = ["alhadikhia.ts", "fanggu.ts", "imp.ts", "nodashii.ts", "shabaloth.ts", "vigormortis.ts", "vortox.ts", "zombuul.ts"];
+  const DEMONS = ["alhadikhia.ts", "fanggu.ts", "imp.ts", "nodashii.ts", "po.ts", "shabaloth.ts", "vigormortis.ts", "vortox.ts", "zombuul.ts"];
 
-  it("the Demon death attempts live in exactly the eight Demon modules (a new one must be added here on purpose)", () => {
+  it("the Demon death attempts live in exactly the nine Demon modules (a new one must be added here on purpose)", () => {
     expect(files.filter((file) => demonAttempts(source(file)) > 0).sort()).toEqual(DEMONS);
   });
 

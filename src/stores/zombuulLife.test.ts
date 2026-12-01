@@ -261,7 +261,7 @@ describe("BM-2a architecture: the truth readers are a pinned list", () => {
   const TRUTH_READERS = [
     "abilities/automationEligibility.ts", "abilities/completeActionSafety.ts", "abilities/characters/assassin.ts", "abilities/characters/barber.ts",
     "abilities/characters/exorcist.ts", "abilities/characters/fanggu.ts", "abilities/characters/godfather.ts", "abilities/characters/gossip.ts", "abilities/characters/grandmotherRider.ts", "abilities/characters/imp.ts",
-    "abilities/characters/nodashii.ts", "abilities/characters/passiveRules.ts", "abilities/characters/scarletWoman.ts",
+    "abilities/characters/nodashii.ts", "abilities/characters/passiveRules.ts", "abilities/characters/po.ts", "abilities/characters/scarletWoman.ts",
     "abilities/characters/shabaloth.ts", "abilities/characters/shared.ts", "abilities/characters/slayer.ts",
     "abilities/characters/vigormortis.ts", "abilities/characters/vortox.ts", "abilities/characters/zombuul.ts",
     "features/grimoire-v6/board/life.ts" /* the Kill / Died result line (refused in Privacy Mode) */,

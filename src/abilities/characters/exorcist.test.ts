@@ -113,6 +113,12 @@ describe("Exorcist: a drunk or poisoned Exorcist", () => {
     const first = night(planned(choose(impair(proofGame(ROLES), "p0", "drunk"), "p1")), 3);
     expect(choose(first, "p1")).toMatchObject({ ok: false, code: "illegal" });
   });
+  it("an impaired Exorcist who already had a pick moves CHOSEN to the new one (BM-5b: removing a declared fact is bookkeeping too)", () => {
+    const first = night(planned(choose(proofGame(ROLES), "p1")), 3);
+    const next = planned(choose(impair(first, "p0", "drunk"), "p3"));
+    expect(chosen(next, "p3")).toBeDefined();
+    expect(chosen(next, "p1")).toBeUndefined();
+  });
   it("an Exorcist who becomes poisoned later the same night no longer stops the Demon (read live)", () => {
     const next = planned(choose(proofGame(ROLES), "p2"));
     expect(impStep(next)).toMatchObject({ ok: false, code: "notApplicable" });

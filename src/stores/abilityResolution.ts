@@ -1092,11 +1092,18 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
   // `storytellerFact`, with no source participant / source character. It is
   // Storyteller-owned bookkeeping, not an outcome of the ability functioning.
   const declaredFacts = Array.isArray(descriptor.independentFacts) ? descriptor.independentFacts : [];
+  // BM-5b: taking away a source-free fact of a declared type is the same bookkeeping (the Po's three attacks clear its 3 ATTACKS even when it is
+  // drunk, and an Exorcist that was impaired still moves its CHOSEN).
+  const removesDeclaredFact = (intent: { target: { playerId: string }; effectId: string }) => {
+    const held = game.players[intent.target.playerId]?.effects.find((effect) => effect.id === intent.effectId);
+    return !!held && declaredFacts.includes(held.type) && effectSemanticsOf(held.type) === "storytellerFact" && !held.sourceParticipant && !held.sourceCharacter;
+  };
   const independentFact = (operation: AbilityOperation) => operation.domain === "effect" && operation.intents.length > 0 &&
-    operation.intents.every((intent) => isObject(intent) && intent.kind === "apply" && isObject(intent.effect) &&
+    operation.intents.every((intent) => isObject(intent) && (intent.kind === "remove" ? isObject(intent.target) && typeof intent.effectId === "string" && removesDeclaredFact(intent)
+      : intent.kind === "apply" && isObject(intent.effect) &&
       typeof intent.effect.type === "string" && declaredFacts.includes(intent.effect.type) &&
       effectSemanticsOf(intent.effect.type) === "storytellerFact" &&
-      intent.effect.source === undefined && intent.effect.sourceCharacter === undefined);
+      intent.effect.source === undefined && intent.effect.sourceCharacter === undefined));
   // A non-functioning ability changes no Current State beyond recording its use
   // (and, for a real -- never simulated -- actor, a declared independent fact).
   if (!functioning && !simulated && outcome.operations.some((operation) => isMechanical(operation.domain) && !usesOwnAbility(operation) && !independentFact(operation))) {

@@ -115,6 +115,20 @@ export function planSourceAbilityLoss(
       if (result.changed) { effects.push(result.plan); working = applyEffectPlan(working, result.plan); }
     }
   }
+  // BM-5b: the Po's 3 ATTACKS sits on the Po's own seat with no source, so it goes with the Po's character ("a new Po starts uncharged").
+  // A death keeps it (a dead Po does not wake, and the Professor's resurrection finds the Po as it was).
+  if (characterChange) {
+    for (const player of Object.values(working.players)) {
+      if (player.isEmpty || !player.participantId || !lost.has(player.participantId)) continue;
+      for (const effect of player.effects.filter((candidate) => candidate.type === "poCharged")) {
+        const result = planEffectTransaction(working, { intents: [{ kind: "remove", target: { playerId: player.id, participantId: player.participantId }, effectId: effect.id }],
+          ...(resolutionId ? { resolutionId } : {}), context: { provenance: { reason: "Source ability ended" } } },
+        { historyId: nextHistoryId, effectId: () => "unused" });
+        if (!result.ok) return result;
+        if (result.changed) { effects.push(result.plan); working = applyEffectPlan(working, result.plan); }
+      }
+    }
+  }
   const removed = (game.voting?.modifiers ?? []).filter(m => lost.has(m.source.participantId));
   const reminders = planRemovedVotingReminders(working, removed, nextHistoryId);
   if (!reminders.ok) return reminders;

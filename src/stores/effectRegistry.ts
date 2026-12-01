@@ -82,6 +82,8 @@ const DEFINITIONS: Record<string, EffectDefinition> = {
     description: "The player the Devil's Advocate chose; it cannot choose them again the next night. It draws no token." },
   exorcistChosen: { type: "exorcistChosen", label: "Chosen by the Exorcist", indicator: "marked",
     description: "The player the Exorcist chose last night; it cannot choose them again the next night. If the Demon was told, the Demon does not wake for their own ability that night." },
+  poCharged: { type: "poCharged", label: "Po charged", indicator: "marked",
+    description: "The Po chose no-one last night: tonight it chooses three players, one at a time. Drawn as the official 3 ATTACKS token; it clears when the three attacks are made and goes if the Po changes character." },
   gainedAbility: { type: "gainedAbility", label: "Gained ability", indicator: "abilityState",
     description: "The Philosopher's chosen character: the ability it gained. The board draws IS THE PHILOSOPHER when its token was swapped." },
   soberHealthy: { type: "soberHealthy", label: "Sober & healthy", indicator: "soberHealthy" },

@@ -49,6 +49,8 @@ const EFFECT_TOKENS = [
   { source: "mathematician", type: "abnormal", label: "Abnormal" },
   // BM-1c: the Exorcist's CHOSEN. Source-free like the TWIN: the Exorcist is a parameter, so a drunk Exorcist's pick is drawn too.
   { source: "exorcist", type: "exorcistChosen", label: "Chosen" },
+  // BM-5b: the Po's 3 ATTACKS on its own seat. Source-free like the CHOSEN: the charge is recorded even when the Po is drunk.
+  { source: "po", type: "poCharged", label: "3 Attacks" },
   // BM-3c: the Grandmother's GRANDCHILD. Source-free like the TWIN: the Storyteller's setup choice names the Grandmother as a parameter.
   { source: "grandmother", type: "grandchild", label: "Grandchild" },
   // BM-4a: the Courtier's DRUNK 1 / 2 / 3. The label is derived from the night count (see courtierDrunkLabel), never stored.
@@ -74,7 +76,7 @@ export function officialEffectPresentation(player: Pick<STPlayerRecord, "effects
   for (const effect of player.effects) {
     if (!isEffectActive(effect) && !(context && effect.state === "suppressed")) continue;
     const mapping = EFFECT_TOKENS.find(item => item.type === effect.type &&
-      (item.type === "fortuneTellerRedHerring" || item.type === "twin" || item.type === "abnormal" || item.type === "exorcistChosen" || item.type === "grandchild" || item.source === effect.sourceCharacter));
+      (item.type === "fortuneTellerRedHerring" || item.type === "twin" || item.type === "abnormal" || item.type === "exorcistChosen" || item.type === "poCharged" || item.type === "grandchild" || item.source === effect.sourceCharacter));
     if (!mapping) { remaining.push(effect); continue; }
     if (effect.type === "jugglerGuess" && !(effect.parameters?.correct?.kind === "boolean" && effect.parameters.correct.value)) continue;
     const label = mapping.source === "courtier" ? courtierDrunkLabel(effect, context?.query.game) : mapping.label;
