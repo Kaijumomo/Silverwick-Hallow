@@ -35,7 +35,7 @@ describe("official reminder presentation", () => {
 
   it("keeps manual and other-source effects distinct without claiming official artwork", () => {
     const view = officialEffectPresentation({ effects: [effect("p", "poisoned", "poisoner"), effect("manual", "poisoned"),
-      effect("other", "poisoned", "pukka"), effect("bookkeeping", "protected", "monk")] });
+      effect("other", "poisoned", "lleech"), effect("bookkeeping", "protected", "monk")] });
     expect(view.tokens[0]!.instances.map(item => item.id)).toEqual(["p"]);
     expect(view.fallback.map(group => [group.indicator.label, group.activeCount])).toEqual([["Poisoned", 2], ["Protected", 1]]);
   });

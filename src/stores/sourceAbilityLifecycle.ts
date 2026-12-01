@@ -86,7 +86,9 @@ export function planSourceAbilityLoss(
       // earlier character change. Any new source ability transition ends that
       // residue too; requiring the current role to match would revive it when
       // the source changes back to the recorded character.
-      const supported = effect.sourceCharacter === "poisoner" && effect.type === "poisoned" || effect.sourceCharacter === "monk" && effect.type === "safeFromDemon" ||
+      // BM-5c: the Pukka's POISONED (the pending victim, and a dead victim's until-dawn poison) ends with the Pukka's ability: a Pukka that dies or
+      // changes character takes its poison and its pending death away ("a new Pukka starts with no victim").
+      const supported = effect.sourceCharacter === "poisoner" && effect.type === "poisoned" || effect.sourceCharacter === "pukka" && effect.type === "poisoned" || effect.sourceCharacter === "monk" && effect.type === "safeFromDemon" ||
         effect.sourceCharacter === "innkeeper" && (effect.type === "cannotDie" || effect.type === "drunk") ||
         effect.sourceCharacter === "vigormortis" && (effect.type === "poisoned" || effect.type === "retainsAbility") || effect.sourceCharacter === "witch" && effect.type === "witchCurse" ||
         // SV-4a: the Cerenovus's MAD applies only while it functions, so a Cerenovus that dies or changes character takes it away (a

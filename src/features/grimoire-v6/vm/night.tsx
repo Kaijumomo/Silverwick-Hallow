@@ -85,7 +85,10 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
     const verb = player
       ? successorChoice?.replacement ? `Choose the player who dies instead of ${game.players[successorChoice.target ?? ""]?.name || "the Mayor"}.`
         : successorChoice ? roleKey === "vigormortis" ? "Which neighbouring Townsfolk is poisoned? The Minion keeps their ability." : "Choose the Minion who becomes the new Imp."
-        : idleVerb ?? t30Verb ?? (engine.manual || inlineInformation ? engine.role?.ability ?? current.prompt
+        : idleVerb ?? t30Verb ?? (engine.pukkaNight?.pending && !resolved && !engine.skipReason
+        ? engine.pukkaNight.notWoken ? `The Exorcist chose the Pukka, so they do not wake. ${game.players[engine.pukkaNight.pending.holder.playerId]?.name || "The player"} dies from last night's poison.`
+          : `Choose a player to poison. ${game.players[engine.pukkaNight.pending.holder.playerId]?.name || "The player"} was poisoned last night and dies when you choose.`
+        : engine.manual || inlineInformation ? engine.role?.ability ?? current.prompt
         : engine.ability?.kind === "guided" ? engine.ability.descriptor.presentation.action : current.prompt)
       : current.prompt;
     // PO review A03/C07: an impaired player is named by the pill beside the name, and the routine procedure lines
@@ -126,6 +129,19 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
         // SV-5c: the Dreamer's tokens wait for Next, so nothing is "continuing".
         resultHint = steps.slice(engine.currentIndex + 1).some((step) => !stepResolved(game, step, engine.settled)) ? "Continuing…" : "";
       }
+    }
+    // BM-5c: the Pukka's card. Before the tap: who is pending. After: who is poisoned and who died of last night's poison (derived from the
+    // Effects, never stored). An Exorcised Pukka does not wake: its card resolves last night's death by itself.
+    const pukka = roleKey === "pukka" && engine.pukkaNight ? engine.pukkaNight : null;
+    const nameOfPlayer = (id: string | undefined) => (id && game.players[id]?.name) || "The player";
+    const pukkaMine = (effect: { sourceCharacter?: string; sourceParticipant?: { kind: string; participantId?: string } }) =>
+      effect.sourceCharacter === "pukka" && effect.sourceParticipant?.kind === "participant" && effect.sourceParticipant.participantId === game.players[current.playerId ?? ""]?.participantId;
+    const pukkaTonight = (effect: { appliedAt?: { phase: string; day?: number } }) => effect.appliedAt?.phase === "night" && effect.appliedAt.day === game.day;
+    const pukkaDied = pukka && resolved ? Object.values(game.players).find((p) => !p.isEmpty && !p.alive && p.effects.some((e) => e.type === "poisoned" && e.lifetime.kind === "untilDawn" && pukkaMine(e) && pukkaTonight(e))) : undefined;
+    const pukkaChosen = pukka && resolved && !pukka.notWoken ? Object.values(game.players).find((p) => !p.isEmpty && p.effects.some((e) => e.type === "poisoned" && e.lifetime.kind === "manual" && pukkaMine(e) && pukkaTonight(e))) : undefined;
+    if (pukka && resolved && !inlineInformation) {
+      result = pukka.notWoken ? "The Pukka did not wake." : pukkaChosen ? `${nameOfPlayer(pukkaChosen.id)} chosen.` : "";
+      resultHint = pukkaDied ? `${nameOfPlayer(pukkaDied.id)} dies from last night's poison.` : "";
     }
     // PO 2026-11-21 (T30 cleanup): the Professor may shake their head instead, as the Seamstress does: it closes tonight's step only and
     // uses nothing. It sits at the right end of the "Tap a player" line so the card does not grow taller.

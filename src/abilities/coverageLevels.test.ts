@@ -68,7 +68,8 @@ describe("coverage level and evidence (Stage 5A-1)", () => {
     // BM-4c moved the Goon from partial to guided (no night step: the shared rider in the ability coordinator, one sourced drunk Effect, the alignment change).
     // BM-5a moved the Assassin from partial to guided (a wake until used: one kill through the shared death gate, the Goon exception).
     // BM-5b moved the Po from partial to guided (a wake: one attack or nobody, the 3 ATTACKS charge, three attacks in one commit).
-    expect(coverageSummary(manifest).byLevel).toEqual({ guided: 51, reviewed: 23, partial: 51, generic: 56 });
+    // BM-5c moved the Pukka from generic to guided (a first-night and other-night wake: the sourced poison, the delayed death, the Exorcised continuation).
+    expect(coverageSummary(manifest).byLevel).toEqual({ guided: 52, reviewed: 23, partial: 51, generic: 55 });
   });
 
   it("level follows the facts the gates read", () => {

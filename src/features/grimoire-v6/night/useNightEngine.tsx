@@ -1,6 +1,6 @@
 import { SAILOR_RULING_PREFIX } from "@/abilities/characters/sailor";
 import { arbitraryTapGrandmother } from "./grandmotherTap";
-import { EXORCIST_RULING_PREFIX } from "@/abilities/characters/exorcist";
+import { EXORCIST_RULING_PREFIX, exorcisedDemonReason } from "@/abilities/characters/exorcist";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { CANONICAL_ABILITY_SEMANTICS, type AbilityDescriptor, type AbilityInputValue } from "@/abilities/semantics";
 import { automationEligibility } from "@/abilities/automationEligibility";
@@ -21,6 +21,7 @@ import { mayorBounceOffered, subjectId, PIT_HAG_PROTECTED } from "@/abilities/ch
 import { PIT_HAG_SOURCE } from "@/stores/gameRuleFactRegistry";
 import { MAYOR_BOUNCE } from "@/abilities/characters/imp";
 import { PO_CHARGED, PO_TARGET, PO_TRIPLE } from "@/abilities/characters/po";
+import { PUKKA_TARGET, pukkaPending } from "@/abilities/characters/pukka";
 import { participantAllowed } from "@/features/abilities/RequirementInput";
 import { pendingMoonchildChoice } from "@/abilities/characters/moonchild";
 import { deriveNightWork, stepResolved, unfinishedNightWork, type NightWork, type TriggeredNightWork, type UnfinishedNightWork } from "@/features/nightOrder/nightWork";
@@ -587,6 +588,11 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
   // (an Undo back to the start of the Night and a replay) resolves the choice again.
   const moonchildChoice = current?.kind === "player" && current.effectiveRoleId === "moonchild" && query && actor?.participantId
     ? pendingMoonchildChoice(query, bindingOf(actor)) : null;
+  // BM-5c: an Exorcised Pukka does not wake, but last night's victim still dies: the card resolves it by itself when its step is reached (the
+  // Moonchild's pattern below), once, with the same guard against a repeat after Undo. With nobody pending the plan says "does not wake" instead.
+  const pukkaNight = current?.kind === "player" && current.effectiveRoleId === "pukka" && !current.gainedFrom && !!actor?.participantId && actor.actualRole === "pukka" && !!query
+    ? { notWoken: !!exorcisedDemonReason(query, bindingOf(actor)), pending: pukkaPending(query, bindingOf(actor))[0] ?? null }
+    : null;
   const autoResolved = useRef<{ step: string | undefined; keys: Set<string> }>({ step: undefined, keys: new Set() });
   useEffect(() => {
     if (autoResolved.current.step !== current?.stepKey) autoResolved.current = { step: current?.stepKey, keys: new Set() };
@@ -597,6 +603,15 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
     choose(moonchildChoice.target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moonchildChoice?.effectId, visible, paused, workspace, canTarget, resolved, skipReason, current?.stepKey]);
+  useEffect(() => {
+    if (autoResolved.current.step !== current?.stepKey) autoResolved.current = { step: current?.stepKey, keys: new Set() };
+    if (!pukkaNight?.notWoken || !pukkaNight.pending || !visible || paused || workspace || !canTarget || resolved || skipReason || !current) return;
+    const key = `${current.stepKey}:pukka:${pukkaNight.pending.effect.id}`;
+    if (autoResolved.current.keys.has(key)) return;
+    autoResolved.current.keys.add(key);
+    commitPicks([], PUKKA_TARGET);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pukkaNight?.notWoken, pukkaNight?.pending?.effect.id, visible, paused, workspace, canTarget, resolved, skipReason, current?.stepKey]);
   // Dusk: the Shabaloth may regurgitate one of last night's chosen dead players. The Storyteller taps them on the board, or simply
   // goes on; it is settled before the Shabaloth's own step, so a returning player acts tonight like any living player.
   const regurgitation = pos.kind === "dusk" && query ? duskRegurgitation(game, query) : null;
@@ -715,7 +730,7 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
 
   return {
     active, visible, work, steps, unfinished, pos, current, currentIndex, positionIndex, resolved, actor, role, ability, query,
-    eligible, direct, canTarget, poCharged, commitNobody: () => commitPicks([], PO_TARGET), question, answerQuestion, skipReason, settled, moonchildChoice, regurgitation, needed, picks, guessFor, cerenovusChoice, pitHagChoice, arbitraryNight, pitHagSource, arbitraryMode, setArbitraryMode, inlineInformation, preparedInformation, butlerTurn, barberTurn, philosopherTurn, courtierTurn, dreamerTurn, twinTurn, grandmotherTurn, bureaucrat, manual, manualRavenkeeper, correction,
+    eligible, direct, canTarget, poCharged, pukkaNight, commitNobody: () => commitPicks([], PO_TARGET), question, answerQuestion, skipReason, settled, moonchildChoice, regurgitation, needed, picks, guessFor, cerenovusChoice, pitHagChoice, arbitraryNight, pitHagSource, arbitraryMode, setArbitraryMode, inlineInformation, preparedInformation, butlerTurn, barberTurn, philosopherTurn, courtierTurn, dreamerTurn, twinTurn, grandmotherTurn, bureaucrat, manual, manualRavenkeeper, correction,
     workspace, setWorkspace, setPaused, error, setError, success, successorChoice, tapRuling: pendingRuling, answerTapRuling, picker, refused, owner, actionContext,
     navigate, gotoCheckpoint, prev, next, beginDay, openWorkspace, openTrigger, requireManual, finish,
   };

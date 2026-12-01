@@ -204,9 +204,9 @@ describe("Grandmother rider -- architecture: no Demon kill skips it", () => {
   const files = readdirSync(dir).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"));
   /** Calls of the shared death gate whose cause is the Demon's. */
   const demonAttempts = (text: string) => (text.match(/deathAttempt\([^;]*?"demon"/g) ?? []).length;
-  const DEMONS = ["alhadikhia.ts", "fanggu.ts", "imp.ts", "nodashii.ts", "po.ts", "shabaloth.ts", "vigormortis.ts", "vortox.ts", "zombuul.ts"];
+  const DEMONS = ["alhadikhia.ts", "fanggu.ts", "imp.ts", "nodashii.ts", "po.ts", "pukka.ts", "shabaloth.ts", "vigormortis.ts", "vortox.ts", "zombuul.ts"];
 
-  it("the Demon death attempts live in exactly the nine Demon modules (a new one must be added here on purpose)", () => {
+  it("the Demon death attempts live in exactly the ten Demon modules (a new one must be added here on purpose)", () => {
     expect(files.filter((file) => demonAttempts(source(file)) > 0).sort()).toEqual(DEMONS);
   });
 

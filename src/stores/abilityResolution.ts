@@ -988,9 +988,12 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
     modifiers: environment.modifiers ?? activeModifiers(game, environment.registry) });
   // BM-1c: the ONE shared "does not wake tonight" rule. A Demon a functioning Exorcist chose tonight does not use their ordinary night wake;
   // no Demon's own file knows about the Exorcist. Triggered steps, dusk steps and every lasting power are other paths and never reach here.
+  let notWoken: string | undefined;
   if (request.invocationPath === "nightOrder" && performsActual) {
     const exorcised = exorcisedDemonReason(query, actorBinding);
-    if (exorcised) return refuse("notApplicable", exorcised);
+    // BM-5c: the Pukka's earlier poison still kills (descriptor.continuesWhenNotWoken); every other Demon is refused as before.
+    if (exorcised && !descriptor.continuesWhenNotWoken) return refuse("notApplicable", exorcised);
+    if (exorcised) notWoken = exorcised;
   }
   const automation = automationEligibility({ query, descriptor, actor: actorBinding, roleId: request.roleId, simulated, inputs });
   if (automation.kind === "manual") return refuse("unsupported", automation.reason);
@@ -1063,7 +1066,7 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
   if (!falseRule.known) return refuse("unsupported", falseRule.reason);
   const mustBeFalse = falseRule.value;
   const evaluationContext: AbilityEvaluationContext = { actor: { binding: actorBinding, player: actor }, roleId: request.roleId, simulated, functioning,
-    inputs, judgments, query, constraints, ...(mustBeFalse ? { mustBeFalse } : {}), ...(goonFrom !== undefined ? { goonFrom } : {}), ...(consumeTrigger ? { trigger: { eventId: request.fingerprint.trigger!.eventId } } : {}) };
+    inputs, judgments, query, constraints, ...(mustBeFalse ? { mustBeFalse } : {}), ...(goonFrom !== undefined ? { goonFrom } : {}), ...(notWoken !== undefined ? { notWoken } : {}), ...(consumeTrigger ? { trigger: { eventId: request.fingerprint.trigger!.eventId } } : {}) };
   const evaluation = descriptor.evaluator(evaluationContext);
   switch (evaluation.kind) {
     case "needsInput": return evaluation.requirements.some(requirement => requirement.source === "judgment")

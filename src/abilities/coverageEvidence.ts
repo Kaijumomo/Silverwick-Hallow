@@ -304,6 +304,7 @@ export const TEST_EVIDENCE: Readonly<Record<RoleId, readonly string[]>> = {
   pithag: ["src/abilities/characters/astraReverification.test.ts", "src/abilities/characters/pithag.test.ts", "src/stores/sectsAndVioletsWholeGames.test.ts", "src/abilities/characters/sectsAndVioletsSv6GapPairs.test.ts"],
   poisoner: ["src/features/grimoire-v6/night/nightGuide.port.test.tsx", "src/abilities/characters/poisoner.test.ts"],
   assassin: ["src/abilities/characters/assassin.test.ts"],
+  pukka: ["src/abilities/characters/pukka.test.ts", "src/features/grimoire-v6/night/port/pukkaUi.v6.test.tsx"],
   po: ["src/abilities/characters/po.test.ts", "src/features/grimoire-v6/night/port/poUi.v6.test.tsx"],
   professor: ["src/abilities/characters/townCrierOraclePro.test.ts", "src/abilities/characters/concealedSameAsPoisoned.test.ts"],
   ravenkeeper: ["src/stores/troubleBrewingB5bIndependent.test.ts", "src/abilities/characters/troubleBrewingB5b.test.ts"],

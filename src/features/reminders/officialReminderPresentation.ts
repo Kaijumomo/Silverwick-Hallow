@@ -49,6 +49,8 @@ const EFFECT_TOKENS = [
   { source: "mathematician", type: "abnormal", label: "Abnormal" },
   // BM-1c: the Exorcist's CHOSEN. Source-free like the TWIN: the Exorcist is a parameter, so a drunk Exorcist's pick is drawn too.
   { source: "exorcist", type: "exorcistChosen", label: "Chosen" },
+  // BM-5c: the Pukka's POISONED on the player it chose (and, until dawn, on the one it killed).
+  { source: "pukka", type: "poisoned", label: "Poisoned" },
   // BM-5b: the Po's 3 ATTACKS on its own seat. Source-free like the CHOSEN: the charge is recorded even when the Po is drunk.
   { source: "po", type: "poCharged", label: "3 Attacks" },
   // BM-3c: the Grandmother's GRANDCHILD. Source-free like the TWIN: the Storyteller's setup choice names the Grandmother as a parameter.
