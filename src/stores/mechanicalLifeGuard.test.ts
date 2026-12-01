@@ -31,7 +31,7 @@ const TABLE_LIFE_READS: Record<string, { count: number; why: string }> = {
   "stores/rulesQuery.ts": { count: 3, why: "isAlive (table life), the alive-neighbour walk (the table's neighbours) and the isTrulyAlive definition's input" },
   "stores/storytellerStore.ts": { count: 2, why: "Traveller arrival and the Alive switch's stored field" },
   "stores/travelers.ts": { count: 3, why: "Traveller life (a Traveller is never a Zombuul)" },
-  "stores/victoryEvidence.ts": { count: 3, why: "the Mayor win: its three-alive count AND the Mayor holder are still the table life (open PO question: a hidden-life Mayor)" },
+  "stores/victoryEvidence.ts": { count: 2, why: "the Mayor win's three-alive COUNT (table life) and the correction fingerprint; the Mayor holder himself reads isTrulyAlive" },
   "stores/voting.ts": { count: 8, why: "nomination, vote, ghost-vote and threshold rules are the table's" },
   "stores/sourceAbilityLifecycle.ts": { count: 1, why: "the life fingerprint of a seat" },
 };

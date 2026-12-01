@@ -7,6 +7,7 @@ import { computeNightOrder } from "@/rules/night/nightOrder";
 import { participantScopedStepKey } from "@/stores/nightProgress";
 import { goonWakesTonight } from "@/stores/goonWake";
 import { goonDrunkByHand } from "./goon";
+import { choiceId } from "./alhadikhia";
 import { COURTIER_CHARACTER } from "./courtier";
 import { playerMarks } from "@/features/grimoire-v6/board/marks";
 import type { AbilityInputValue } from "@/abilities/semantics";
@@ -185,6 +186,76 @@ describe("Goon -- ordered attacks (the Shabaloth)", () => {
     const next = planned(attack(proofGame(SHAB), "p2", "p3"));
     expect(next.players.p2!.alive).toBe(false);
     expect(next.players.p3!.alive).toBe(false);
+  });
+});
+
+describe("Goon -- the Al-Hadikhia's three picks (made all at once)", () => {
+  // p0 Al-Hadikhia (evil), p1 Goon (good), p2 monk, p3 chef, p4 empath, p5 saint. Night 2.
+  const AH = ["alhadikhia", "goon", "monk", "chef", "empath", "saint"];
+  const picks = (g: StorytellerLobbyRecord, ids: string[], live: boolean[]): Record<string, AbilityInputValue> => ({
+    chosen: pick(g, ...ids), ...Object.fromEntries(ids.map((id, i) => [choiceId(i, bind(g, id)), yes(live[i]!)])) });
+  const run = (g: StorytellerLobbyRecord, ids: string[], live: boolean[]) =>
+    plan(g, request(g, "p0", "alhadikhia", picks(g, ids, live), { withStep: true, completeStep: true }));
+
+  it.each([["first", ["p1", "p2", "p3"]], ["second", ["p2", "p1", "p3"]], ["third", ["p2", "p3", "p1"]]] as const)(
+    "the Goon named %s: the Al-Hadikhia is drunk at once, so no choice has any effect, and the Goon turns evil", (_place, ids) => {
+      const g = proofGame(AH);
+      // Everyone chooses to live: undrunk, all three would die. Drunk, nobody does.
+      const next = planned(run(g, [...ids], [true, true, true]));
+      for (const id of ids) expect(next.players[id]!.alive).toBe(true);
+      expect(goonDrunk(next, "p0")).toHaveLength(1);
+      expect(functions(next, "p0")).toEqual({ known: true, value: false });
+      expect(next.players.p1!.actualAlignment).toBe("evil");
+      expect(next.nightProgress[`${g.day}:p:${g.players.p0!.participantId}:alhadikhia`]?.status).toBe("done");
+    });
+
+  it("a choice to die by a chosen player has no effect either", () => {
+    const g = proofGame(AH);
+    const next = planned(run(g, ["p2", "p3", "p1"], [false, true, true]));
+    expect(next.players.p2!.alive).toBe(true);
+    expect(goonDrunk(next, "p0")).toHaveLength(1);
+  });
+
+  it("no Goon among the three: the dilemma resolves as before", () => {
+    const g = proofGame(AH);
+    const next = planned(run(g, ["p2", "p3", "p4"], [true, true, true]));
+    for (const id of ["p2", "p3", "p4"]) expect(next.players[id]!.alive).toBe(false);
+    expect(goonDrunk(next, "p0")).toHaveLength(0);
+  });
+
+  it("a Goon who is dead, drunk or poisoned when named does nothing, at any place", () => {
+    for (const make of [(g: StorytellerLobbyRecord) => patchPlayer(g, "p1", { alive: false }), (g: StorytellerLobbyRecord) => impair(g, "p1", "drunk"), (g: StorytellerLobbyRecord) => impair(g, "p1", "poisoned")]) {
+      const next = planned(run(make(proofGame(AH)), ["p2", "p3", "p1"], [true, true, true]));
+      expect(goonDrunk(next, "p0")).toHaveLength(0);
+      expect(next.players.p2!.alive).toBe(false);
+    }
+  });
+
+  it("only the first chooser of the night is made drunk: a Goon already holding tonight's DRUNK lets the Al-Hadikhia work", () => {
+    const g = proofGame(["alhadikhia", "goon", "monk", "chef", "empath", "poisoner"]);
+    const afterPoisoner = planned(plan(g, request(g, "p5", "poisoner", { target: pick(g, "p1") }, { withStep: true, completeStep: true })));
+    expect(goonDrunk(afterPoisoner, "p5")).toHaveLength(1);
+    const next = planned(run(afterPoisoner, ["p2", "p3", "p1"], [true, true, true]));
+    expect(goonDrunk(next, "p0")).toHaveLength(0);
+    expect(next.players.p2!.alive).toBe(false);
+  });
+
+  it("Wake the Goon: one row right after the Al-Hadikhia's, only because the alignment changed", () => {
+    const g = proofGame(AH);
+    const next = planned(run(g, ["p2", "p3", "p1"], [true, true, true]));
+    const list = computeNightOrder(next.players, next.seatOrder, proofScript, false, next);
+    const wake = list.findIndex((step) => step.stepKey === participantScopedStepKey("goonWake", g.players.p1!.participantId!));
+    const chooser = list.findIndex((step) => step.kind === "player" && step.playerId === "p0");
+    expect(wake).toBe(chooser + 1);
+    expect(list[wake]).toMatchObject({ kind: "global", label: "Wake the Goon", recipientIds: ["p1"] });
+  });
+
+  it("a Goon already of the chooser's alignment: the Al-Hadikhia is drunk, no alignment change, no row", () => {
+    const g = patchPlayer(proofGame(AH), "p1", { actualAlignment: "evil" });
+    const next = planned(run(g, ["p2", "p3", "p1"], [true, true, true]));
+    expect(goonDrunk(next, "p0")).toHaveLength(1);
+    expect(alignments(next)).toHaveLength(0);
+    expect(computeNightOrder(next.players, next.seatOrder, proofScript, false, next).some((step) => step.stepKey.startsWith("goonWake:"))).toBe(false);
   });
 });
 

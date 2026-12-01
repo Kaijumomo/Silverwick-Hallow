@@ -1,4 +1,5 @@
 import { SAILOR_RULING_PREFIX } from "@/abilities/characters/sailor";
+import { arbitraryTapGrandmother } from "./grandmotherTap";
 import { EXORCIST_RULING_PREFIX } from "@/abilities/characters/exorcist";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { CANONICAL_ABILITY_SEMANTICS, type AbilityDescriptor, type AbilityInputValue } from "@/abilities/semantics";
@@ -414,13 +415,19 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
     // nothing happening; Die is the Demon's death, recorded with the step in ONE manual resolution (one Undo) that says why it is manual.
     if (held.kind === "arbitrary") {
       const store = useStorytellerStore.getState();
+      // The attack is the Demon's kill, so a Grandchild who dies of it takes the Grandmother too (the shared rider; the Pit-Hag's own Kill pill is no
+      // Demon kill and never links). When the link cannot be decided here, the death is still recorded and the Storyteller is told to record hers by hand.
+      const demon = game.players[current.playerId];
+      const link = value || !demon?.participantId ? null
+        : arbitraryTapGrandmother(game, { script, registry, semantics }, bindingOf(demon), current.effectiveRoleId, held.target);
       const result = value
         ? store.setNightStepStatus(game.day, current.stepKey, "done", actionContext)
         : store.resolveAbility({ mode: "manual", fingerprint, roleId: current.effectiveRoleId, completeStep: true,
           reason: "Deaths tonight are arbitrary (a Pit-Hag made a Demon): the Storyteller decided this attack kills.",
-          outcome: { operations: [{ domain: "life", intents: [{ kind: "death", target: held.target }] }] } }, semantics, actionContext);
+          outcome: { operations: [{ domain: "life", intents: [{ kind: "death", target: held.target }] }, ...(link?.ok ? link.operations : [])] } }, semantics, actionContext);
       if (!result.ok) { setError(result.message); return; }
       finish(useStorytellerStore.getState().game!);
+      if (link && !link.ok) setError(`The Grandmother's linked death was not recorded: ${link.message}. Record it by hand if it applies.`);
       return;
     }
     const inputs = { ...held.inputs, [held.id]: { kind: "boolean" as const, value } };

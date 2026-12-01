@@ -35,7 +35,7 @@ describe("Goon rider architecture", () => {
         if (input.kind === "participant" && input.source === "player") inputs[input.id] = { kind: "participant", participants: Array.from({ length: input.count ?? 1 }, () => bind(game, "p1")) };
       }
       const rider = goonRider(proofQuery(game), { descriptor, roleId, inputs, actor: bind(game, "p0"), path: "nightOrder" });
-      // Al-Hadikhia's three picks in one go: a Goon first is drunk; named later it is the Storyteller's. Here it is named at every place, so it triggers.
+      // Al-Hadikhia's three picks are made in one go: the Goon makes it drunk at whatever place it is named. Here it is named at every place.
       expect(rider.kind).toBe("triggers");
     });
 

@@ -26,7 +26,8 @@ import { COURTIER_CHARACTER } from "./courtier";
  * else follows); and if the chooser's ACTUAL alignment differs from the Goon's, the Goon's Actual Alignment becomes it, through the Cult Leader's
  * alignment seam, with the player-facing alignment told (History recorded, the Goon's own phone only). An already-impaired chooser, and a Drunk or
  * Marionette shown a character, still trigger it (the page's How to Run marks the player DRUNK whoever they are).
- * An ordered multi-attack Demon (the Shabaloth) resolves the attacks BEFORE the Goon's place and none from it (the page's example).
+ * An ordered multi-attack Demon (the Shabaloth) resolves the attacks BEFORE the Goon's place and none from it (the page's example). The
+ * Al-Hadikhia points at its three players all at once, so a Goon named at ANY place makes the whole ability drunk.
  * The Storyteller wakes the Goon by a "Wake the Goon" row right after the chooser, only when the alignment really changed (night order).
  */
 export const GOON_SOURCE: RoleId = "goon";
@@ -51,8 +52,9 @@ export const GOON: AbilityDescriptor = {
 export const GOON_EXCLUDED_CHOICES: ReadonlySet<string> = new Set(["gossip", "barber", "professor", "klutz", "moonchild", "slayer"]);
 /** Demons that attack several players one after the other: the Goon cuts the sequence at its place. */
 const ORDERED_ATTACKS: ReadonlySet<string> = new Set(["shabaloth"]);
-/** Several players chosen in one go whose resolution has no clean place to cut: the Goon named after the first goes to the Storyteller. */
-const UNCUTTABLE: ReadonlySet<string> = new Set(["alhadikhia"]);
+// The Al-Hadikhia is NOT an ordered attack: it points at all three players at once ("They may point at three players ... mark these players with
+// 1, 2 and 3"), and only then does any of them wake to choose to live or die. The Goon's "immediately becomes drunk" therefore comes before the
+// first choice whichever place the Goon was named at, so the whole ability is drunk (no cut). https://wiki.bloodontheclocktower.com/Al-Hadikhia
 
 export type GoonRider =
   | { kind: "none" }
@@ -120,9 +122,6 @@ export function goonRider(
   }
   if (!works.value) return none;
   if (goonDrunkTonight(game, goon)) return none;
-  if (index > 0 && UNCUTTABLE.has(request.roleId)) {
-    return { kind: "unsupported", message: "The Goon is among several players chosen in one go: which choices come before the Goon's is the Storyteller's to resolve by hand." };
-  }
   return { kind: "triggers", goon, ...(index > 0 && ORDERED_ATTACKS.has(request.roleId) ? { cutAt: index } : {}) };
 }
 

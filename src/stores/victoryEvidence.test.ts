@@ -6,6 +6,7 @@ import { captureMayorQualification, captureSaintQualification, reconcileVictoryE
 import { SAINT_EXECUTION_GOOD_TEAM_LOST, SAINT_EXECUTION_EVIL_TEAM_LOST, SAINT_EXECUTION_GOOD_TEAM_NOT_QUALIFIED, SAINT_EXECUTION_EVIL_TEAM_NOT_QUALIFIED, MAYOR_DAY_END_GOOD_TEAM_WON, MAYOR_DAY_END_EVIL_TEAM_WON, VICTORY_EVIDENCE_TYPES, isSaintNonqualifyingEvidenceType } from "./gameRuleFactRegistry";
 import { applyGameRuleFactPlan, planGameRuleFactExpiry, planGameRuleFactTransaction } from "./gameRuleFacts";
 import { StorytellerGamePersistedSchema } from "./schemas";
+import { HIDDEN_LIFE } from "./lifeState";
 import type { CurrentParticipantRef, StorytellerLobbyRecord } from "./types";
 const env = proofEnv();
 const saint = () => proofGame(["saint", "chef", "imp"], "day", 2);
@@ -81,6 +82,24 @@ describe("B8 finite temporal qualification", () => {
     expect(mayorCapture(proofGame(["mayor", "chef", "imp", "beggar"], "day", 2)).gameRuleFacts).toEqual([]);
     const deadTraveller = patchPlayer(proofGame(["mayor", "chef", "imp", "beggar"], "day", 2), "p3", { alive: false });
     expect(mayorCapture(deadTraveller).gameRuleFacts).toHaveLength(1);
+  });
+  // The page: "If only 3 players live & no execution occurs, your team wins". The COUNT is what the table sees; the Mayor is judged by his own true life.
+  const hiddenLifeMayor = (roles = ["mayor", "chef", "imp", "empath"]) => {
+    const g = proofGame(roles, "day", 2);
+    return patchPlayer(g, "p0", { alive: false, effects: [...g.players.p0!.effects,
+      { id: "fx-livesOn", type: HIDDEN_LIFE, lifetime: { kind: "manual" }, state: "active", expiry: { kind: "none" }, appliedAt: { phase: "day", day: 2 } } as never] });
+  };
+  it("a Mayor who registers as dead but lives on stands outside the table's three: with three others alive and no execution the evidence is captured", () => {
+    const captured = mayorCapture(hiddenLifeMayor());
+    expect(captured.gameRuleFacts).toHaveLength(1);
+    expect(captured.gameRuleFacts[0]).toMatchObject({ type: MAYOR_DAY_END_GOOD_TEAM_WON });
+  });
+  it("the count stays the table's: a registered-dead Mayor with four others alive is not three, and a really dead Mayor never qualifies", () => {
+    expect(mayorCapture(hiddenLifeMayor(["mayor", "chef", "imp", "empath", "monk"])).gameRuleFacts).toEqual([]);
+    expect(mayorCapture(patchPlayer(hiddenLifeMayor(), "p0", { effects: [] })).gameRuleFacts).toEqual([]);
+  });
+  it("a hidden-life Mayor still needs a working ability (poisoned: no evidence)", () => {
+    expect(mayorCapture(impair(hiddenLifeMayor(), "p0", "poisoned")).gameRuleFacts).toEqual([]);
   });
   it("multiple Saints or Mayors and unverified game-ending roles remain manual", () => {
     expect(saintCapture(proofGame(["saint", "saint", "imp"], "day", 2)).gameRuleFacts).toEqual([]);

@@ -132,6 +132,40 @@ describe("Recipient-safe local information", () => {
     const candidate = { ...game(), players: { ...game().players, p0: { ...game().players.p0!, actualRole: "poppygrower" } } };
     expect(() => setupPayload(candidate, setupScript, "demon", demon())).toThrow(/Poppy Grower/);
   });
+  // The Magician (https://wiki.bloodontheclocktower.com/Magician): the Demon is told the Magician is a Minion, the Minions are told the Magician is a
+  // Demon, while the Magician's ability works: the holder's TRUE life (a registered-dead Magician who lives on has it) and sobriety.
+  describe("the Magician in setup presentations", () => {
+    const withMagician = (over: Partial<ReturnType<typeof game>["players"][string]> = {}) => {
+      const id = demon(); store.getState().setBluffs(id, ["monk", "virgin", "soldier"]);
+      const base = game();
+      return { id, game: { ...base, players: { ...base.players, p0: { ...base.players.p0!, actualRole: "magician", shownRole: "magician", ...over } } } };
+    };
+    const effect = (type: string) => ({ id: `fx-${type}`, type, lifetime: { kind: "manual" }, state: "active", expiry: { kind: "none" }, appliedAt: { phase: "night", day: 1 } }) as never;
+    it("a working Magician is listed to the Demon (as a Minion) and to the Minions (as a Demon)", () => {
+      const { id, game: g } = withMagician();
+      expect(JSON.stringify(setupPayload(g, setupScript, "demon", id))).toContain("Player 0");
+      expect(JSON.stringify(setupPayload(g, setupScript, "minion", "p5"))).toContain("Player 0");
+    });
+    it("a dead Magician has no ability: nobody is told about them", () => {
+      const { id, game: g } = withMagician({ alive: false });
+      expect(JSON.stringify(setupPayload(g, setupScript, "demon", id))).not.toContain("Player 0");
+      expect(JSON.stringify(setupPayload(g, setupScript, "minion", "p5"))).not.toContain("Player 0");
+    });
+    it("a Magician who registers as dead but lives on still has the ability, and the presentation says nothing about their hidden life", () => {
+      const { id, game: g } = withMagician({ alive: false, effects: [effect("livesOn")] });
+      const demonView = JSON.stringify(setupPayload(g, setupScript, "demon", id)), minionView = JSON.stringify(setupPayload(g, setupScript, "minion", "p5"));
+      expect(demonView).toContain("Player 0");
+      expect(minionView).toContain("Player 0");
+      for (const view of [demonView, minionView]) expect(view).not.toMatch(/livesOn|hidden|alive|dead|participantId/i);
+    });
+    it("a drunk or poisoned Magician has no effect: nobody is told about them", () => {
+      for (const type of ["drunk", "poisoned"]) {
+        const { id, game: g } = withMagician({ effects: [effect(type)] });
+        expect(JSON.stringify(setupPayload(g, setupScript, "demon", id))).not.toContain("Player 0");
+        expect(JSON.stringify(setupPayload(g, setupScript, "minion", "p5"))).not.toContain("Player 0");
+      }
+    });
+  });
   it("keeps deceased current teammates in ordinary setup presentations", () => {
     const candidate = { ...game(), players: { ...game().players, p5: { ...game().players.p5!, alive: false }, p6: { ...game().players.p6!, alive: false, privateInfo: { bluffs: ["monk", "virgin", "soldier"] } } } };
     expect(JSON.stringify(setupPayload(candidate, setupScript, "demon", "p6"))).toContain("Player 5");
