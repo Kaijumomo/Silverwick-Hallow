@@ -16,8 +16,8 @@ import { ask, deathAttempt, deathOf, firstParticipant, lifeOperation, nameOf, re
  *  - The kill goes through the shared death gate with the `assassin` cause, which goes around the Sailor, Fool, Soldier, Tea Lady and the
  *    Zombuul's hidden life (LS-2a) and is stopped only by a Pit-Hag night's own question. No Grandmother rider (a Minion's kill is not a Demon's).
  *  - A dead target: nothing happens, the use is spent. Itself: allowed, the Assassin dies.
- *  - A working Mayor ALWAYS dies, even if protected; the Storyteller may add one more death (PO ruling 2026-12-02; the Night card asks, mayorBounce.ts). A death
- *    A Scarlet Woman takes over the Imp, Po or Pukka it kills in the same commit (PO ruling 2026-12-02); other Demons, and a Mayor plus a Demon in one
+ *  - A working Mayor ALWAYS dies, even if protected; the Storyteller may add one more death (PO ruling 2026-12-02; the Night card asks, mayorBounce.ts).
+ *  - A Scarlet Woman takes over the Imp, Po or Pukka it kills in the same commit (PO ruling 2026-12-02); other Demons, and a Mayor plus a Demon in one
  *    action, stay by hand.
  *  - The Goon: a WORKING Assassin that chooses the Goon kills it and the Goon turns evil (the shared Goon rider still marks the Assassin drunk
  *    and flips the alignment, but the Assassin's own kill resolves first: GOON_RESOLVES_FIRST in goon.ts).
