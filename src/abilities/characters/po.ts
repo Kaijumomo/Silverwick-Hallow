@@ -23,7 +23,8 @@ import { ask, deathAttempt, deathOf, lifeOperation, nothing, outcome, participan
  *    later place cuts the sequence there (the Shabaloth's rule, goon.ts), and named first makes the whole ability drunk. A drunk or
  *    poisoned Po's three kill nobody and still clear the charge.
  *  - The two inputs: the card sends exactly one shape (one player, nobody, or three players); the other input is an empty answer.
- *  - A working Mayor among the targets, the Po killing itself in a charged sequence, and a death a Scarlet Woman could answer stay by hand.
+ *  - A working Mayor struck by ONE attack is the Demon's rule (the Imp's card, mayorBounce.ts). A working Mayor among a charged Po's three targets, the Po killing
+ *    itself in a charged sequence, and a death a Scarlet Woman could answer stay by hand.
  */
 export const PO_CHARGED = "poCharged";
 export const PO_TARGET = "target";

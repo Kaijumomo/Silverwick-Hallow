@@ -14,7 +14,8 @@ import { ask, deathAttempt, deathOf, firstParticipant, lifeOperation, nameOf, re
  *  - The kill goes through the shared death gate with the `assassin` cause, which goes around the Sailor, Fool, Soldier, Tea Lady and the
  *    Zombuul's hidden life (LS-2a) and is stopped only by a Pit-Hag night's own question. No Grandmother rider (a Minion's kill is not a Demon's).
  *  - A dead target: nothing happens, the use is spent. Itself: allowed, the Assassin dies.
- *  - A working Mayor (the Storyteller may choose a different player dies) and a death a Scarlet Woman could answer stay by hand (PO decision Q4).
+ *  - A working Mayor ALWAYS dies, even if protected; the Storyteller may add one more death (PO ruling 2026-12-02; the Night card asks, mayorBounce.ts). A death
+ *    a Scarlet Woman could answer stays by hand.
  *  - The Goon: a WORKING Assassin that chooses the Goon kills it and the Goon turns evil (the shared Goon rider still marks the Assassin drunk
  *    and flips the alignment, but the Assassin's own kill resolves first: GOON_RESOLVES_FIRST in goon.ts).
  * The ability is spent with the `useAbility` Life intent, so the NO ABILITY token, the vanishing night row and Undo all follow the shared rules.
@@ -49,7 +50,7 @@ export const ASSASSIN: AbilityDescriptor = {
       if (mayor.kind === "result") return mayor.result;
       if (mayor.kind === "mayorOnly") return tokenOutcome(context, "assassin", [lifeOperation([use, deathOf(target, { kind: "dies" })])]);
       // The extra player's death is the Mayor's redirect: an ordinary death (protections that apply to any death apply), by hand where it is not modeled.
-      const extra = deathAttempt(context, mayor.extra, "any");
+      const extra = deathAttempt(context, mayor.extra, "any", query.assumingAlive(target, false)); // the Mayor dies in the same commit
       if (extra.kind === "ask") return ask(extra.message, extra.requirement);
       if (extra.kind === "survives") {
         if (extra.spend) return { kind: "unsupported", message: `${nameOf(context, mayor.extra)} survives and uses up their ability: this is not modeled for the Mayor's extra death. Resolve the whole action manually.` };

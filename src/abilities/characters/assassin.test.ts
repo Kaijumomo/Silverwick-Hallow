@@ -141,3 +141,14 @@ describe("Assassin and the Goon (the pages' two examples)", () => {
     expect(goonWakesTonight(drunk.players, drunk.history, drunk.day)).toHaveLength(1);
   });
 });
+
+describe("Assassin: the extra death is judged with the Mayor already dead (review fix)", () => {
+  it("a Tea Lady's neighbour who is only protected by the Mayor staying alive may be the extra death", () => {
+    // p0 assassin, p1 mayor, p2 tealady, p3 chef, p4 imp, p5 empath, p6 monk: the Mayor dies, so the Tea Lady's living neighbour on that side is evil.
+    const g = night(["assassin", "mayor", "tealady", "chef", "imp", "empath", "monk"]);
+    const bounce = subjectId(MAYOR_BOUNCE, { playerId: "p1", participantId: g.players.p1!.participantId! });
+    const replacement = subjectId(MAYOR_REPLACEMENT, { playerId: "p1", participantId: g.players.p1!.participantId! });
+    const next = planned(plan(g, request(g, "p0", "assassin", { target: pick(g, "p1"), [bounce]: yes(true), [replacement]: pick(g, "p3") })));
+    expect([next.players.p1!.alive, next.players.p3!.alive]).toEqual([false, false]);
+  });
+});
