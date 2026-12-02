@@ -3,8 +3,9 @@ import type { AbilityOperation, ParticipantBinding } from "@/stores/abilityResol
 import type { AbilityDescriptor, AbilityEvaluation } from "../semantics";
 import { grandmotherFollows } from "./grandmotherRider";
 import { mayorBounceApplies } from "./passiveRules";
+import { demonMayorBounce } from "./mayorBounce";
 import { scarletWomanSuccession } from "./scarletWoman";
-import { ask, deathAttempt, deathOf, lifeOperation, nothing, outcome, participantsOf, requireLivingActor, survivedOutcome, tokenOutcome } from "./shared";
+import { ask, deathAttempt, deathOf, lifeOperation, nothing, outcome, participantsOf, nameOf, requireLivingActor, survivedOutcome, tokenOutcome } from "./shared";
 
 /**
  * Po -- GUIDED (BM-5b, Bad Moon Rising). https://wiki.bloodontheclocktower.com/Po (snapshot 2026-11-11)
@@ -65,16 +66,26 @@ export const PO: AbilityDescriptor = {
       const alive = query.trulyAlive(target);
       if (!alive.known) return { kind: "unsupported", message: `${alive.reason} Resolve the Po's choice manually.` };
       if (!alive.value) return nothing();
-      if (mayorBounceApplies(query, target)) return { kind: "unsupported", message: "The Mayor may have another player die instead: resolve the whole action manually." };
-      const death = deathAttempt(context, target, "demon");
+      // The Mayor: the Demon's rule, as the Imp's (PO decision 2026-12-02). The Night card asks "Mayor Dies / Another Player Dies" when the Mayor is
+      // tapped; without that answer (any other route) the whole action stays by hand.
+      const bounce = demonMayorBounce(context, target, "The Po would die through the Mayor's bounce: not modeled. Resolve the whole action manually.");
+      if (bounce.kind === "result") return bounce.result;
+      if (bounce.kind === "none" && mayorBounceApplies(query, target)) return { kind: "unsupported", message: "The Mayor may have another player die instead: resolve the whole action manually." };
+      const victim = bounce.kind === "victim" ? bounce.victim : target;
+      const mayorDies = bounce.kind === "victim" && bounce.mayorDies;
+      const death = mayorDies ? { kind: "dies" as const } : deathAttempt(context, victim, "demon");
       if (death.kind === "ask") return ask(death.message, death.requirement);
+      if (death.kind === "survives" && victim !== target) {
+        if (death.spend) return { kind: "unsupported", message: `${nameOf(context, victim)} survives and uses up their ability: this is not modeled for a Mayor's bounce. Resolve the whole action manually.` };
+        return { kind: "illegal", message: `${nameOf(context, victim)} is protected and does not die. Choose another player.` };
+      }
       if (death.kind === "survives") return survivedOutcome(death);
-      const succession = scarletWomanSuccession(query, target);
+      const succession = scarletWomanSuccession(query, victim);
       if (succession.kind !== "none") return { kind: "unsupported", message: succession.kind === "manual" ? succession.reason : "A Scarlet Woman succession for this Demon is not modeled -- resolve manually." };
-      const rider = grandmotherFollows(context, target, death);
+      const rider = grandmotherFollows(context, victim, death);
       if (rider.kind === "ask") return ask(rider.message, rider.requirement);
       if (rider.kind === "unsupported") return { kind: "unsupported", message: rider.message };
-      return tokenOutcome(context, "po", [lifeOperation([deathOf(target, death)]), ...rider.operations]);
+      return tokenOutcome(context, "po", [lifeOperation([deathOf(victim, death)]), ...rider.operations]);
     }
 
     // Charged: three different players, in order, and the charge goes in the same commit.

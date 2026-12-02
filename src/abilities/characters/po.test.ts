@@ -1,11 +1,13 @@
 // @vitest-environment node
 // BM-5b -- the Po (Bad Moon Rising). https://wiki.bloodontheclocktower.com/Po
+import { subjectId } from "./shared";
+import { MAYOR_BOUNCE, MAYOR_REPLACEMENT } from "./imp";
 import { describe, expect, it } from "vitest";
 import { grandchildIntents } from "@/stores/grandchildPair";
 import { applyEffectPlan, planEffectTransaction } from "@/stores/effectResolution";
 import { CANONICAL_ABILITY_SEMANTICS } from "@/abilities/semantics";
 import { applySourceAbilityLossPlan, planSourceAbilityLoss } from "@/stores/sourceAbilityLifecycle";
-import { bind, homebrewEnv, impair, patchPlayer, pick, plan, planned, proofGame, proofRegistry, proofScript, request } from "@/test/proofFixtures";
+import { bind, homebrewEnv, impair, patchPlayer, pick, plan, planned, proofGame, proofRegistry, proofScript, request, requirementIds, yes } from "@/test/proofFixtures";
 import type { StorytellerLobbyRecord } from "@/stores/types";
 
 // Seats: p0 po, p1 chef, p2 fool, p3 sailor, p4 empath, p5 soldier, p6 monk
@@ -89,10 +91,29 @@ describe("Po: one attack", () => {
     expect(one(impair(night(), "p0", "drunk"), "p1")).toMatchObject({ ok: true, changed: false });
   });
 
-  it("a working Mayor goes by hand; a drunk one simply dies", () => {
-    const g = night(["po", "mayor", "chef", "empath", "monk", "soldier", "saint"]);
-    expect(one(g, "p1")).toMatchObject({ ok: false, code: "unsupported" });
-    expect(planned(one(impair(g, "p1", "drunk"), "p1")).players.p1!.alive).toBe(false);
+  describe("a working Mayor, one player (PO decision 2026-12-02: the Demon's rule, as the Imp's)", () => {
+    // p0 po, p1 mayor, p2 chef, p3 empath, p4 monk, p5 soldier, p6 saint
+    const town = () => night(["po", "mayor", "chef", "empath", "monk", "soldier", "saint"]);
+    const ids = (g: StorytellerLobbyRecord) => ({ bounce: subjectId(MAYOR_BOUNCE, { playerId: "p1", participantId: g.players.p1!.participantId! }),
+      replacement: subjectId(MAYOR_REPLACEMENT, { playerId: "p1", participantId: g.players.p1!.participantId! }) });
+    const hit = (g: StorytellerLobbyRecord, extra: Record<string, ReturnType<typeof yes> | ReturnType<typeof pick>> = {}) =>
+      plan(g, request(g, "p0", "po", { target: pick(g, "p1"), triple: pick(g), ...extra }));
+
+    it("without the Storyteller's answer it stays by hand; a drunk Mayor simply dies", () => {
+      const g = town();
+      expect(one(g, "p1")).toMatchObject({ ok: false, code: "unsupported" });
+      expect(planned(one(impair(g, "p1", "drunk"), "p1")).players.p1!.alive).toBe(false);
+    });
+
+    it("'Mayor Dies' kills the Mayor; 'Another Player Dies' asks who and kills only them, protections applying", () => {
+      const g = town();
+      expect(planned(hit(g, { [ids(g).bounce]: yes(false) })).players.p1!.alive).toBe(false);
+      expect(requirementIds(hit(g, { [ids(g).bounce]: yes(true) }))).toEqual([ids(g).replacement]);
+      const next = planned(hit(g, { [ids(g).bounce]: yes(true), [ids(g).replacement]: pick(g, "p2") }));
+      expect([next.players.p1!.alive, next.players.p2!.alive]).toEqual([true, false]);
+      // A working Soldier is safe from the Demon: nobody dies and the Storyteller picks again.
+      expect(hit(g, { [ids(g).bounce]: yes(true), [ids(g).replacement]: pick(g, "p5") })).toMatchObject({ ok: false, code: "illegal", message: expect.stringContaining("is protected") });
+    });
   });
 });
 

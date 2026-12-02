@@ -83,7 +83,7 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
         : !inlineInformation ? T30_VERBS[roleKey] : undefined
       : undefined;
     const verb = player
-      ? successorChoice?.replacement ? `Choose the player who dies instead of ${game.players[successorChoice.target ?? ""]?.name || "the Mayor"}.`
+      ? successorChoice?.replacement ? roleKey === "assassin" ? `Choose the other player who dies with ${game.players[successorChoice.target ?? ""]?.name || "the Mayor"}.` : `Choose the player who dies instead of ${game.players[successorChoice.target ?? ""]?.name || "the Mayor"}.`
         : successorChoice ? roleKey === "vigormortis" ? "Which neighbouring Townsfolk is poisoned? The Minion keeps their ability." : "Choose the Minion who becomes the new Imp."
         : idleVerb ?? t30Verb ?? (engine.pukkaNight?.pending && engine.pukkaNight.dies && !resolved && !engine.skipReason
         ? engine.pukkaNight.notWoken ? `The Exorcist chose the Pukka, so they do not wake. ${game.players[engine.pukkaNight.pending.holder.playerId]?.name || "The player"} dies from last night's poison.`
@@ -169,7 +169,7 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
       impOn: falseInformation || drunk || marionette || poisoned,
       impLabel: falseInformation ? "Vortox" : drunk ? "Drunk" : marionette ? "Marionette" : "Poisoned",
       impHint: falseInformation ? "false info" : "any info",
-      waiting: waiting || !!notTonight, waitAction: notTonight ?? null, waitText: successorChoice?.replacement ? "Tap the player who dies instead"
+      waiting: waiting || !!notTonight, waitAction: notTonight ?? null, waitText: successorChoice?.replacement ? roleKey === "assassin" ? "Tap the other player who dies" : "Tap the player who dies instead"
         : successorChoice ? roleKey === "vigormortis" ? "Tap the neighbouring Townsfolk who is poisoned" : "Choose the new Imp on the board"
         : roleKey === "po" && engine.poCharged ? engine.picks.length === 0 ? "3 ATTACKS: tap three players in order" : engine.picks.length === 1 ? "Choose two more players on the board" : "Choose one more player on the board"
         : engine.needed > 1 ? engine.picks.length ? "Choose one more player on the board" : "Tap two players on the board" : "Tap a player on the board",

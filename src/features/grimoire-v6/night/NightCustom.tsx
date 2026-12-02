@@ -176,7 +176,8 @@ export function renderNightCustom(engine: NightEngine, ctx: V6Ctx, information: 
           <div className="gv-choice-slots">{slotOf(held.target.playerId)}</div>
           <div className="gv-choice-actions" role="group" aria-label="Your ruling">
             <button className="gv-choice-answer" type="button" onClick={() => engine.answerTapRuling(false)}>Mayor Dies</button>
-            <button className="gv-choice-answer" type="button" onClick={() => engine.answerTapRuling(true)}>Another Player Dies</button>
+            {/* The Assassin's kill cannot be prevented: the Mayor dies either way, and the second answer adds one more death. */}
+            <button className="gv-choice-answer" type="button" onClick={() => engine.answerTapRuling(true)}>{current.effectiveRoleId === "assassin" ? "Mayor And Another Die" : "Another Player Dies"}</button>
           </div>
         </div>);
       } else

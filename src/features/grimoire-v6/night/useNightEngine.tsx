@@ -20,6 +20,7 @@ import { runsGainedAbility } from "@/abilities/characters/passiveRules";
 import { mayorBounceOffered, subjectId, PIT_HAG_PROTECTED } from "@/abilities/characters/shared";
 import { PIT_HAG_SOURCE } from "@/stores/gameRuleFactRegistry";
 import { MAYOR_BOUNCE } from "@/abilities/characters/imp";
+import { assassinMayorOffered } from "@/abilities/characters/mayorBounce";
 import { PO_CHARGED, PO_TARGET, PO_TRIPLE } from "@/abilities/characters/po";
 import { PUKKA_TARGET, pukkaPending } from "@/abilities/characters/pukka";
 import { participantAllowed } from "@/features/abilities/RequirementInput";
@@ -359,7 +360,10 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
     const request = { mode: "guided" as const, invocationPath: "nightOrder" as const, fingerprint, roleId: current.effectiveRoleId, inputs, completeStep: true };
     // The Mayor: the Storyteller's "Mayor dies / another player dies" is asked before anything is planned (a protected Mayor never gets here
     // as a question: the death gate says nobody dies, and the plan below handles it).
-    if (current.effectiveRoleId === "imp" && !successorChoice && query && target.participantId !== actor?.participantId && actor && (() => { const works = query.abilityFunctions(bindingOf(actor)); return works.known && works.value; })() && mayorBounceOffered(query, target)) {
+    const mayorRole = current.effectiveRoleId === "imp" || current.effectiveRoleId === "assassin" || (current.effectiveRoleId === "po" && !poCharged);
+    // PO decision 2026-12-02: the Imp's workflow is reused for the Po (a Demon's attack) and, with its own reading, for the Assassin (the Mayor always dies; a second death is optional).
+    if (mayorRole && !successorChoice && query && target.participantId !== actor?.participantId && actor && (() => { const works = query.abilityFunctions(bindingOf(actor)); return works.known && works.value; })()
+      && (current.effectiveRoleId === "assassin" ? assassinMayorOffered(query, target) : mayorBounceOffered(query, target))) {
       useTargetPicker.getState().cancel(); setError(null);
       setTapRuling({ game, stepKey: current.stepKey, inputs, id: subjectId(MAYOR_BOUNCE, target), kind: "mayor", target });
       return;

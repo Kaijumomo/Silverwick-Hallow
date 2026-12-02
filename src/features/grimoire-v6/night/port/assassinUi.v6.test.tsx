@@ -78,9 +78,66 @@ it("a drunk Assassin's tap kills nobody and still spends the ability", () => {
   expect(game().players.p0!.abilityUsed).toBe(true);
 });
 
-it("choosing the Goon kills it and it turns evil: nothing else is asked", () => {
+it("choosing the Goon kills it, turns it evil, makes a working Assassin drunk and spends the ability: nothing is asked", () => {
   open(proofGame(ROLES, "night", 3));
   tap("p6");
   expect(game().players.p6!.alive).toBe(false);
   expect(game().players.p6!.actualAlignment).toBe("evil");
+  expect(game().players.p0!.abilityUsed).toBe(true);
+  expect(game().players.p0!.effects.some((effect) => effect.type === "drunk" && effect.sourceCharacter === "goon" && effect.state === "active")).toBe(true);
+  expect(game().players.p0!.reminders).toContainEqual(expect.objectContaining({ label: "No Ability", sourceCharacter: "assassin" }));
+  expect(game().players.p6!.reminders).toContainEqual(expect.objectContaining({ label: "Dead", sourceCharacter: "assassin" }));
+  expect(screen.getAllByText("Completed").length).toBeGreaterThan(0);
+  act(() => store.getState().undo());
+  expect(game().players.p6!.alive).toBe(true);
+  expect(game().players.p6!.actualAlignment).toBe("good");
+  expect(game().players.p0!.abilityUsed).toBeFalsy();
+  expect(game().players.p0!.effects.some((effect) => effect.type === "drunk")).toBe(false);
+});
+
+it("an Assassin that was already drunk or poisoned and chooses the Goon: the Goon still turns evil, the kill fails, the ability is spent", () => {
+  open(impair(proofGame(ROLES, "night", 3), "p0", "poisoned"));
+  tap("p6");
+  expect(game().players.p6!.alive).toBe(true);
+  expect(game().players.p6!.actualAlignment).toBe("evil");
+  expect(game().players.p0!.abilityUsed).toBe(true);
+});
+
+// PO decision 2026-12-02: a working Mayor is asked on the Assassin's own card, like the Imp's: the Mayor always dies, a second death is optional.
+// p0 assassin, p1 mayor, p2 fool, p3 empath, p4 imp, p5 soldier, p6 chef
+const MAYOR_ROLES = ["assassin", "mayor", "fool", "empath", "imp", "soldier", "chef"];
+
+it("a tap on a working Mayor asks 'Mayor Dies / Mayor And Another Die' and plans nothing until the answer", () => {
+  open(proofGame(MAYOR_ROLES, "night", 3));
+  tap("p1");
+  expect(game().players.p1!.alive).toBe(true);
+  expect(screen.getByRole("button", { name: "Mayor Dies" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Mayor And Another Die" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Another Player Dies" })).toBeNull();
+});
+
+it("'Mayor Dies' kills the Mayor, draws NO ABILITY and DEAD, is one Undo", () => {
+  open(proofGame(MAYOR_ROLES, "night", 3));
+  tap("p1");
+  fireEvent.click(screen.getByRole("button", { name: "Mayor Dies" }));
+  expect(game().players.p1!.alive).toBe(false);
+  expect(game().players.p0!.abilityUsed).toBe(true);
+  expect(store.getState().undoStack).toHaveLength(1);
+  act(() => store.getState().undo());
+  expect(game().players.p1!.alive).toBe(true);
+  expect(game().players.p0!.abilityUsed).toBeFalsy();
+});
+
+it("'Mayor And Another Die' then a board tap kills both in one commit; a protected extra player is refused and the board stays open; one Undo", () => {
+  open(proofGame(MAYOR_ROLES, "night", 3));
+  tap("p1");
+  fireEvent.click(screen.getByRole("button", { name: "Mayor And Another Die" }));
+  expect(game().players.p1!.alive).toBe(true);
+  tap("p5"); // a Soldier is safe only from the Demon: dies
+  expect(game().players.p1!.alive).toBe(false);
+  expect(game().players.p5!.alive).toBe(false);
+  expect(game().players.p0!.abilityUsed).toBe(true);
+  expect(store.getState().undoStack).toHaveLength(1);
+  act(() => store.getState().undo());
+  expect([game().players.p1!.alive, game().players.p5!.alive]).toEqual([true, true]);
 });

@@ -266,6 +266,18 @@ export function mayorBounceOffered(query: RulesQuery, target: ParticipantBinding
   return mayorBounceApplies(query, target);
 }
 
+/** A living Mayor whose ability certainly works, on a night deaths are not arbitrary. The Assassin goes around every protection, so unlike the Demon's
+ * rule (mayorBounceOffered) a protected Mayor still offers the choice. */
+export function assassinMayorOffered(query: RulesQuery, target: ParticipantBinding): boolean {
+  const arbitrary = query.gameRuleFact(PIT_HAG_ARBITRARY_DEATHS);
+  if (arbitrary.known && arbitrary.value) return false;
+  const mayor = query.participant(target);
+  if (!mayor || !isTrulyAlive(mayor) || mayor.actualRole !== "mayor") return false;
+  const working = query.abilityFunctions(target);
+  return working.known && working.value;
+}
+
+
 /** For killers whose later steps depend on the Fool's ability state (Al-Hadikhia's rounds, the Harlot's pair): the survival would spend it,
  * and that state is not carried through their hypothetical steps, so the whole action stays Manual. */
 export const FOOL_SPEND_MANUAL = "A Fool survives this death and its ability is used up. This action does not track that yet -- resolve it manually.";

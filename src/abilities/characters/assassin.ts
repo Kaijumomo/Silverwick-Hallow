@@ -1,7 +1,7 @@
 import type { AbilityDescriptor } from "../semantics";
-import { mayorBounceApplies } from "./passiveRules";
+import { assassinMayor, assassinMayorOffered } from "./mayorBounce";
 import { scarletWomanSuccession } from "./scarletWoman";
-import { ask, deathAttempt, deathOf, firstParticipant, lifeOperation, requireLivingActor, tokenOutcome } from "./shared";
+import { ask, deathAttempt, deathOf, firstParticipant, lifeOperation, nameOf, requireLivingActor, tokenOutcome } from "./shared";
 
 /**
  * Assassin -- GUIDED (BM-5a, Bad Moon Rising). https://wiki.bloodontheclocktower.com/Assassin (snapshot 2026-11-11)
@@ -40,8 +40,24 @@ export const ASSASSIN: AbilityDescriptor = {
     const alive = query.trulyAlive(target);
     if (!alive.known) return { kind: "unsupported", message: `${alive.reason} Resolve the Assassin's choice manually.` };
     if (!alive.value) return spent();
-    if (mayorBounceApplies(query, target)) {
-      return { kind: "unsupported", message: "The Mayor may have another player die instead, and the Assassin's page does not say how that works: resolve the whole action manually." };
+    // The Mayor (PO decision 2026-12-02): "dies, even if for some reason they could not" cannot be prevented, so a working Mayor ALWAYS dies; the
+    // Storyteller keeps the option of one more death (the Mayor's redirect). The Night card asks it when the Mayor is tapped; without the answer
+    // (any other route) the whole action stays by hand.
+    if (assassinMayorOffered(query, target)) {
+      const mayor = assassinMayor(context, target);
+      if (mayor.kind === "none") return { kind: "unsupported", message: "The Mayor's ability may cause another player to die as well: resolve the whole action manually." };
+      if (mayor.kind === "result") return mayor.result;
+      if (mayor.kind === "mayorOnly") return tokenOutcome(context, "assassin", [lifeOperation([use, deathOf(target, { kind: "dies" })])]);
+      // The extra player's death is the Mayor's redirect: an ordinary death (protections that apply to any death apply), by hand where it is not modeled.
+      const extra = deathAttempt(context, mayor.extra, "any");
+      if (extra.kind === "ask") return ask(extra.message, extra.requirement);
+      if (extra.kind === "survives") {
+        if (extra.spend) return { kind: "unsupported", message: `${nameOf(context, mayor.extra)} survives and uses up their ability: this is not modeled for the Mayor's extra death. Resolve the whole action manually.` };
+        return { kind: "illegal", message: `${nameOf(context, mayor.extra)} is protected and does not die. Choose another player.` };
+      }
+      const succession = scarletWomanSuccession(query, mayor.extra, undefined, false);
+      if (succession.kind !== "none") return { kind: "unsupported", message: succession.kind === "manual" ? succession.reason : "A Scarlet Woman succession for this Demon is not modeled -- resolve manually." };
+      return tokenOutcome(context, "assassin", [lifeOperation([use, deathOf(target, { kind: "dies" }), deathOf(mayor.extra, extra)])]);
     }
     const death = deathAttempt(context, target, "assassin");
     if (death.kind === "ask") return ask(death.message, death.requirement);

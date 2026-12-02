@@ -1,7 +1,9 @@
 // @vitest-environment node
 // BM-5a -- the Assassin (Bad Moon Rising). https://wiki.bloodontheclocktower.com/Assassin
 import { describe, expect, it } from "vitest";
-import { homebrewEnv, impair, patchPlayer, pick, plan, planned, proofGame, request } from "@/test/proofFixtures";
+import { homebrewEnv, impair, patchPlayer, pick, plan, planned, proofGame, request, requirementIds, yes } from "@/test/proofFixtures";
+import { subjectId } from "./shared";
+import { MAYOR_BOUNCE, MAYOR_REPLACEMENT } from "./imp";
 import { goonWakesTonight } from "@/stores/goonWake";
 import type { StorytellerLobbyRecord } from "@/stores/types";
 
@@ -57,12 +59,47 @@ describe("Assassin", () => {
     expect(kill(dead, "p1")).toMatchObject({ ok: false });
   });
 
-  it("a working Mayor goes by hand (the Mayor may have another player die instead)", () => {
-    const g = night(["assassin", "mayor", "chef", "empath", "imp", "soldier", "monk"]);
-    expect(kill(g, "p1")).toMatchObject({ ok: false, code: "unsupported" });
-    // a drunk Mayor simply dies
-    const drunk = impair(g, "p1", "drunk");
-    expect(planned(kill(drunk, "p1")).players.p1!.alive).toBe(false);
+  describe("a working Mayor (PO decision 2026-12-02: the Mayor always dies; one more death is the Storyteller's option)", () => {
+    // p0 assassin, p1 mayor, p2 fool, p3 sailor, p4 imp, p5 soldier, p6 monk
+    const town = () => night(["assassin", "mayor", "fool", "sailor", "imp", "soldier", "monk"]);
+    const ids = (g: StorytellerLobbyRecord) => ({ bounce: subjectId(MAYOR_BOUNCE, { playerId: "p1", participantId: g.players.p1!.participantId! }),
+      replacement: subjectId(MAYOR_REPLACEMENT, { playerId: "p1", participantId: g.players.p1!.participantId! }) });
+    const hit = (g: StorytellerLobbyRecord, extra: Record<string, ReturnType<typeof yes> | ReturnType<typeof pick>> = {}) =>
+      plan(g, request(g, "p0", "assassin", { target: pick(g, "p1"), ...extra }));
+
+    it("without the Storyteller's answer (any other route) the action stays by hand; a drunk Mayor simply dies", () => {
+      const g = town();
+      expect(hit(g)).toMatchObject({ ok: false, code: "unsupported" });
+      expect(planned(kill(impair(g, "p1", "drunk"), "p1")).players.p1!.alive).toBe(false);
+    });
+
+    it("'Mayor Dies' kills the Mayor, spends the ability and draws DEAD", () => {
+      const g = town();
+      const next = planned(hit(g, { [ids(g).bounce]: yes(false) }));
+      expect(next.players.p1!.alive).toBe(false);
+      expect(next.players.p0!.abilityUsed).toBe(true);
+      expect(next.players.p1!.reminders.some((r) => r.label === "Dead" && r.sourceCharacter === "assassin")).toBe(true);
+    });
+
+    it("a protected Mayor still dies: the Assassin goes around every protection", () => {
+      const g = impair(town(), "p1", "cannotDie");
+      expect(planned(hit(g, { [ids(g).bounce]: yes(false) })).players.p1!.alive).toBe(false);
+    });
+
+    it("'Mayor And Another Die' asks who, then kills BOTH; the Mayor never survives", () => {
+      const g = town();
+      expect(requirementIds(hit(g, { [ids(g).bounce]: yes(true) }))).toEqual([ids(g).replacement]);
+      const next = planned(hit(g, { [ids(g).bounce]: yes(true), [ids(g).replacement]: pick(g, "p5") }));
+      // The extra death is the Mayor's redirect, an ordinary death: a Soldier is safe only from the Demon, so they die.
+      expect([next.players.p1!.alive, next.players.p5!.alive, next.players.p0!.abilityUsed]).toEqual([false, false, true]);
+    });
+
+    it("the extra player is judged as an ordinary death: a protected one is refused so the Storyteller picks again; the Mayor and the dead are refused", () => {
+      const g = town();
+      expect(hit(g, { [ids(g).bounce]: yes(true), [ids(g).replacement]: pick(g, "p3") })).toMatchObject({ ok: false, code: "illegal", message: expect.stringContaining("is protected") });
+      expect(hit(g, { [ids(g).bounce]: yes(true), [ids(g).replacement]: pick(g, "p1") })).toMatchObject({ ok: false, code: "illegal" });
+      expect(hit(patchPlayer(g, "p6", { alive: false }), { [ids(g).bounce]: yes(true), [ids(g).replacement]: pick(g, "p6") })).toMatchObject({ ok: false, code: "illegal" });
+    });
   });
 
   it("killing the Imp while a Scarlet Woman could take over goes by hand; with none it is an ordinary death", () => {
