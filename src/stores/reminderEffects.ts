@@ -57,10 +57,12 @@ function bm5Intents(game: StorytellerLobbyRecord, type: string, target: { player
     if (player.effects.some((effect) => effect.type === PO_CHARGED && effect.state === "active")) return { ok: false, message: "The Po is already charged." };
     return { ok: true, intents: [{ kind: "apply", target, effect: { type: PO_CHARGED, lifetime: { kind: "manual" } } }] };
   }
-  const pukkas = Object.values(game.players).filter((other) => !other.isEmpty && !!other.participantId && other.actualRole === "pukka");
-  if (pukkas.length !== 1) return { ok: false, message: pukkas.length ? "More than one Pukka is in play: record the poison by hand with the effect controls." : "There is no Pukka in play." };
+  const holders = Object.values(game.players).filter((other) => !other.isEmpty && !!other.participantId && other.actualRole === "pukka");
+  // A dead Pukka (a Scarlet Woman may have taken over) is not "in play": only the living ones count.
+  const pukkas = holders.filter((other) => isTrulyAlive(other));
+  if (pukkas.length !== 1) return { ok: false, message: pukkas.length ? "More than one Pukka is in play: record the poison by hand with the effect controls." : holders.length ? "The Pukka is dead: their poison does not work." : "There is no Pukka in play." };
   const pukka = pukkas[0]!;
-  if (!isTrulyAlive(pukka)) return { ok: false, message: "The Pukka is dead: their poison does not work." };
+  if (pukka.participantId === target.participantId) return { ok: false, message: "The Pukka cannot poison themselves: record that by hand with the effect controls." };
   const source = { playerId: pukka.id, participantId: pukka.participantId! };
   const held = Object.values(game.players).find((other) => !other.isEmpty && other.effects.some((effect) => effect.type === "poisoned" && effect.state === "active"
     && effect.sourceCharacter === "pukka" && effect.lifetime.kind === "manual" && effect.sourceParticipant?.kind === "participant" && effect.sourceParticipant.participantId === source.participantId));

@@ -84,6 +84,16 @@ describe("hand-placed Pukka POISONED", () => {
     expect(proofQuery(game()).abilityFunctions(bind(game(), "p1"))).toMatchObject({ known: true, value: true });
   });
 
+  it("review fix: a dead Pukka seat does not block a Scarlet Woman who became the Pukka, and the Pukka cannot be poisoned by their own token", () => {
+    const roles = ["pukka", "chef", "fool", "empath", "washerwoman", "saint", "monk"];
+    const succeeded = patchPlayer(patchPlayer(proofGame(roles, "night", 2), "p0", { alive: false }), "p1", { actualRole: "pukka" } as never);
+    openInStore(succeeded);
+    expect(place("pukka", "Poisoned", "p2")).toEqual({ ok: true });
+    openInStore(proofGame(roles, "night", 2));
+    expect(place("pukka", "Poisoned", "p0")).toMatchObject({ ok: false });
+    expect(pending()).toEqual([]);
+  });
+
   it("refuses a second pending victim, a dead Pukka, and a game with no Pukka", () => {
     openInStore(proofGame(ROLES, "night", 2));
     place("pukka", "Poisoned", "p1");

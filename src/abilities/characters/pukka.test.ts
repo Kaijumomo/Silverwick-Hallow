@@ -143,6 +143,15 @@ describe("Pukka and the Exorcist", () => {
     expect(poisons(next, "p4")).toHaveLength(0);
   });
 
+  it("review fix: a tapped Goon changes nothing when the Pukka does not wake (no drunk Pukka, no evil Goon, the victim still dies)", () => {
+    const roles = ["pukka", "exorcist", "goon", "empath", "washerwoman", "saint", "monk"];
+    const chosen = planned(plan(afterNight1("p3", roles), request(afterNight1("p3", roles), "p1", "exorcist", { target: pick(afterNight1("p3", roles), "p0") })));
+    const next = planned(plan(chosen, request(chosen, "p0", "pukka", { target: pick(chosen, "p2") })));
+    expect(next.players.p3!.alive).toBe(false);
+    expect(next.players.p2!.actualAlignment).toBe("good");
+    expect(next.players.p0!.effects.some((effect) => effect.type === "drunk" && effect.state === "active")).toBe(false);
+  });
+
   it("every other Demon is still refused when Exorcised (the flag is the Pukka's alone)", () => {
     const g = night(proofGame(["imp", "exorcist", "chef", "empath", "washerwoman", "saint", "monk"], "night", 2), 2);
     const chosen = planned(plan(g, request(g, "p1", "exorcist", { target: pick(g, "p0") })));

@@ -1008,7 +1008,8 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
   }
   // BM-4c: the ONE shared Goon rule (src/abilities/characters/goon.ts). The first player to choose a working Goon with their own ability at
   // night is drunk at that moment, whoever they are (an impaired or simulated chooser too), so their ability resolves as drunk.
-  const goon = request.invocationPath === "nightOrder" || request.invocationPath === "nightTrigger"
+  // A Demon that does not wake (the Exorcised Pukka) chose nobody: a tapped Goon changes nothing.
+  const goon = !notWoken && (request.invocationPath === "nightOrder" || request.invocationPath === "nightTrigger")
     ? goonRider(query, { descriptor, roleId: request.roleId, inputs, actor: actorBinding, path: request.invocationPath }) : ({ kind: "none" } as const);
   if (goon.kind === "unsupported") return refuse("unsupported", goon.message);
   let goonFrom: number | undefined;

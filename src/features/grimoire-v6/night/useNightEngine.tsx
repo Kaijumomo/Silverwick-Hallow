@@ -591,7 +591,14 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
   // BM-5c: an Exorcised Pukka does not wake, but last night's victim still dies: the card resolves it by itself when its step is reached (the
   // Moonchild's pattern below), once, with the same guard against a repeat after Undo. With nobody pending the plan says "does not wake" instead.
   const pukkaNight = current?.kind === "player" && current.effectiveRoleId === "pukka" && !current.gainedFrom && !!actor?.participantId && actor.actualRole === "pukka" && !!query
-    ? { notWoken: !!exorcisedDemonReason(query, bindingOf(actor)), pending: pukkaPending(query, bindingOf(actor))[0] ?? null }
+    ? (() => {
+      const pending = pukkaPending(query, bindingOf(actor))[0] ?? null;
+      const works = query.abilityFunctions(bindingOf(actor));
+      // The card only says "dies" when the death will really happen: a living victim and a Pukka whose ability works (a drunk Pukka leaves it pending).
+      const alive = pending ? query.trulyAlive(pending.holder) : null;
+      const dies = !!alive && alive.known && alive.value && works.known && works.value;
+      return { notWoken: !!exorcisedDemonReason(query, bindingOf(actor)), pending, dies };
+    })()
     : null;
   const autoResolved = useRef<{ step: string | undefined; keys: Set<string> }>({ step: undefined, keys: new Set() });
   useEffect(() => {

@@ -85,7 +85,7 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
     const verb = player
       ? successorChoice?.replacement ? `Choose the player who dies instead of ${game.players[successorChoice.target ?? ""]?.name || "the Mayor"}.`
         : successorChoice ? roleKey === "vigormortis" ? "Which neighbouring Townsfolk is poisoned? The Minion keeps their ability." : "Choose the Minion who becomes the new Imp."
-        : idleVerb ?? t30Verb ?? (engine.pukkaNight?.pending && !resolved && !engine.skipReason
+        : idleVerb ?? t30Verb ?? (engine.pukkaNight?.pending && engine.pukkaNight.dies && !resolved && !engine.skipReason
         ? engine.pukkaNight.notWoken ? `The Exorcist chose the Pukka, so they do not wake. ${game.players[engine.pukkaNight.pending.holder.playerId]?.name || "The player"} dies from last night's poison.`
           : `Choose a player to poison. ${game.players[engine.pukkaNight.pending.holder.playerId]?.name || "The player"} was poisoned last night and dies when you choose.`
         : engine.manual || inlineInformation ? engine.role?.ability ?? current.prompt
