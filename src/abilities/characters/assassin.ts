@@ -1,3 +1,4 @@
+import { isTrulyAlive } from "@/stores/lifeState";
 import type { AbilityDescriptor } from "../semantics";
 import { assassinMayor, assassinMayorOffered } from "./mayorBounce";
 import { participantStepKey } from "@/stores/nightProgress";
@@ -68,6 +69,11 @@ export const ASSASSIN: AbilityDescriptor = {
     if (death.kind === "survives") return spent();
     // PO decision 2026-12-02: a Scarlet Woman takes over the Imp, the Po or the Pukka the Assassin kills, in the same commit (she becomes that Demon
     // in every way, and is told). Anything uncertain, or another Demon, is the Storyteller's whole action.
+    // A Scarlet Woman the dying Demon itself is impairing (the Pukka's poison) loses that impairment the moment the Demon dies, the moment her ability
+    // triggers: the pages do not say whether she takes over, so it is the Storyteller's call, never decided here.
+    const impairedByIt = Object.values(query.game.players).some((p) => !p.isEmpty && p.actualRole === "scarletwoman" && isTrulyAlive(p)
+      && p.effects.some((effect) => effect.state === "active" && effect.sourceParticipant?.kind === "participant" && effect.sourceParticipant.participantId === target.participantId));
+    if (impairedByIt) return { kind: "unsupported", message: "A Scarlet Woman is impaired by the Demon being killed: whether she takes over is not decided here. Resolve the whole action manually." };
     const succession = scarletWomanSuccession(query, target, undefined, false, ASSASSIN_SUCCESSION);
     if (succession.kind === "manual") return { kind: "unsupported", message: succession.reason };
     if (succession.kind === "successor") {

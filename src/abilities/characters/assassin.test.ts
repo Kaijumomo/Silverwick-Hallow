@@ -120,6 +120,25 @@ describe("Assassin", () => {
       const drunk = planned(kill(impair(night(rolesWith("imp")), "p1", "drunk"), "p4"));
       expect([drunk.players.p4!.alive, drunk.players.p1!.actualRole]).toEqual([false, "scarletwoman"]);
     });
+    it("a Scarlet Woman the dying Pukka is poisoning stays the Storyteller's call (her impairment ends as the Pukka dies; the pages do not say)", () => {
+      const roles = rolesWith("pukka");
+      const n1 = planned(plan(proofGame(roles, "night", 1), request(proofGame(roles, "night", 1), "p4", "pukka", { target: pick(proofGame(roles, "night", 1), "p1") })));
+      expect(kill({ ...n1, day: 3 }, "p4")).toMatchObject({ ok: false, code: "unsupported" });
+    });
+    it("a charged Po dies: the new Po (the Scarlet Woman) carries no charge; a Pukka with a pending victim: the new Pukka has none", () => {
+      const roles = rolesWith("po");
+      const g = night(roles);
+      const charged = patchPlayer(g, "p4", { effects: [{ id: "c1", type: "poCharged", lifetime: { kind: "manual" }, state: "active", expiry: { kind: "none" }, appliedAt: { phase: "night", day: 2 } } as never] });
+      const next = planned(kill(charged, "p4"));
+      expect(next.players.p1!.effects.some((effect) => effect.type === "poCharged")).toBe(false);
+      const pk = rolesWith("pukka");
+      const n1 = planned(plan(proofGame(pk, "night", 1), request(proofGame(pk, "night", 1), "p4", "pukka", { target: pick(proofGame(pk, "night", 1), "p3") })));
+      const killed = planned(kill({ ...n1, day: 3 }, "p4"));
+      expect(killed.players.p1!.actualRole).toBe("pukka");
+      const manualPoisons = (g2: StorytellerLobbyRecord) => Object.values(g2.players).flatMap((q) => q.effects.filter((effect) => effect.type === "poisoned" && effect.sourceCharacter === "pukka" && effect.lifetime.kind === "manual" && effect.state === "active"
+        && effect.sourceParticipant?.kind === "participant" && effect.sourceParticipant.participantId === killed.players.p1!.participantId));
+      expect(manualPoisons(killed)).toHaveLength(0);
+    });
     it("another Demon, or two Scarlet Women, stay the Storyteller's whole action; with no Scarlet Woman it is an ordinary death", () => {
       expect(kill(night(rolesWith("shabaloth")), "p4")).toMatchObject({ ok: false, code: "unsupported" });
       expect(kill(night(["assassin", "scarletwoman", "chef", "scarletwoman", "imp", "soldier", "monk"]), "p4")).toMatchObject({ ok: false, code: "unsupported" });

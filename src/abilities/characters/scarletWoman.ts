@@ -9,17 +9,17 @@ export type ScarletWomanSuccession = { kind: "none" }
   | { kind: "successor"; target: ParticipantBinding }
   | { kind: "manual"; reason: string };
 
+/** The Demons a Scarlet Woman may take over from. Trouble Brewing's Imp is the verified default; PO decision 2026-12-02: when the ASSASSIN kills the
+ * Demon, the Imp, the Po and the Pukka are modeled (she becomes that Demon in every way). Every other Demon stays by hand. */
+export const IMP_SUCCESSION: ReadonlySet<string> = new Set(["imp"]);
+export const ASSASSIN_SUCCESSION: ReadonlySet<string> = new Set(["imp", "po", "pukka"]);
+
 /** B4 extends PHASE10F_CHARACTER_RULES_MATRIX.md Sections 6 and 18.1 from
  * self-pass priority to supported death consequences.
  * Evaluate only the snapshot immediately BEFORE the actual death. This is
  * an ephemeral character ruling, not a Life writer or a persisted trigger.
  * https://wiki.bloodontheclocktower.com/Scarlet_Woman */
 /** `livesOn` (BM-2): the death's own ruling on a first death, when it carries one (an Assassin's kill is real); absent, the rules decide. */
-/** The Demons a Scarlet Woman may take over from. Trouble Brewing's Imp is the verified default; PO decision 2026-12-02: when the ASSASSIN kills the
- * Demon, the Imp, the Po and the Pukka are modeled (she becomes that Demon in every way). Every other Demon stays by hand. */
-export const IMP_SUCCESSION: ReadonlySet<string> = new Set(["imp"]);
-export const ASSASSIN_SUCCESSION: ReadonlySet<string> = new Set(["imp", "po", "pukka"]);
-
 export function scarletWomanSuccession(query: RulesQuery, target: ParticipantBinding, interaction?: "slayer", livesOn?: boolean, demons: ReadonlySet<string> = IMP_SUCCESSION): ScarletWomanSuccession {
   const manual = (reason: string): ScarletWomanSuccession => ({ kind: "manual", reason });
   const dying = query.participant(target);
