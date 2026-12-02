@@ -146,6 +146,10 @@ export type AbilityDescriptor = {
    * Every other mechanical outcome of a non-functioning ability stays
    * forbidden. */
   independentFacts?: readonly string[];
+  /** BM-5c (the Pukka): the ability still resolves when a functioning Exorcist chose its Demon tonight ("does not wake to attack tonight, but a
+   * player still dies"). The planner then runs the evaluator in its not-woken mode (`context.notWoken`, the reason) instead of refusing
+   * the wake. Only the Pukka declares it; every other Demon is refused as before. */
+  continuesWhenNotWoken?: boolean;
   presentation: AbilityPresentation;
   evaluator?: AbilityEvaluator;
   /** SV-5h, the shared false-information rule (the Vortox: "Townsfolk abilities yield false info"). What the information would be if
@@ -214,6 +218,9 @@ export type AbilityEvaluationContext = {
    * attacks before it and none from it. Set by the coordinator only for such a Demon; absent means the whole ability is as it would be
    * (a functioning one) -- or, when the Goon made the actor drunk, `functioning` is false. */
   goonFrom?: number;
+  /** BM-5c: set by the coordinator only for a descriptor with `continuesWhenNotWoken` whose actor a functioning Exorcist chose tonight: the
+   * reason the Demon does not wake. The evaluator ignores any tap and does only what continues without a wake. */
+  notWoken?: string;
 };
 
 /**

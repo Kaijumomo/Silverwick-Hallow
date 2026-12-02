@@ -259,9 +259,9 @@ describe("BM-2a architecture: the truth readers are a pinned list", () => {
   // A new reader of the hidden life must be added here on purpose: about 130 places read the table's life and must keep doing so
   // (counts, votes, nominations, the seat, every player and public surface). Player and public projections may never read it.
   const TRUTH_READERS = [
-    "abilities/automationEligibility.ts", "abilities/completeActionSafety.ts", "abilities/characters/barber.ts",
+    "abilities/automationEligibility.ts", "abilities/completeActionSafety.ts", "abilities/characters/assassin.ts", "abilities/characters/barber.ts",
     "abilities/characters/exorcist.ts", "abilities/characters/fanggu.ts", "abilities/characters/godfather.ts", "abilities/characters/gossip.ts", "abilities/characters/grandmotherRider.ts", "abilities/characters/imp.ts",
-    "abilities/characters/nodashii.ts", "abilities/characters/passiveRules.ts", "abilities/characters/scarletWoman.ts",
+    "abilities/characters/mayorBounce.ts", "abilities/characters/nodashii.ts", "abilities/characters/passiveRules.ts", "abilities/characters/po.ts", "abilities/characters/pukka.ts", "abilities/characters/scarletWoman.ts",
     "abilities/characters/shabaloth.ts", "abilities/characters/shared.ts", "abilities/characters/slayer.ts",
     "abilities/characters/vigormortis.ts", "abilities/characters/vortox.ts", "abilities/characters/zombuul.ts",
     "features/grimoire-v6/board/life.ts" /* the Kill / Died result line (refused in Privacy Mode) */,
@@ -278,7 +278,7 @@ describe("BM-2a architecture: the truth readers are a pinned list", () => {
     // BM-2 follow-up (mechanical life): every check of the HOLDER'S OWN life reads the truth. Rules and ability layers:
     "abilities/characters/alhadikhia.ts", "abilities/characters/klutz.ts", "abilities/characters/moonchild.ts", "abilities/characters/sweetheart.ts",
     "abilities/invocation.ts", "rules/night/nightRules.ts", "stores/butlerReminders.ts", "stores/butlerSelection.ts", "stores/executionAdvice.ts",
-    "stores/preparedInformation.ts", "stores/sourceAbilityLifecycle.ts", "stores/travelers.ts", "stores/voting.ts",
+    "stores/preparedInformation.ts", "stores/reminderEffects.ts" /* BM-5: a hand-placed POISONED token is refused on a dead Pukka by TRUE life */, "stores/sourceAbilityLifecycle.ts", "stores/travelers.ts", "stores/voting.ts",
     // Storyteller screens, each hidden in Privacy Mode (the Slayer status text reads the table life there). infoModel and travelers also feed the setup reveal a Demon or evil Traveller is shown: it follows the rules (a hidden-life Magician or Demon counts), as the Storyteller would show it in person.
     "features/grimoire-v6/day/gossip.ts", "features/grimoire-v6/day/juggler.ts", "features/grimoire-v6/day/klutz.ts", "features/grimoire-v6/day/moonchild.ts",
     "features/grimoire-v6/day/privateVisit.ts", "features/grimoire-v6/day/slayer.tsx", "features/grimoire-v6/day/sweetheart.ts", "features/grimoire-v6/day/tinker.ts",

@@ -1,4 +1,5 @@
 import { isCanonicalRole } from "@/data/canonical";
+import { exorcisedDemonReason } from "./characters/exorcist";
 import { isTrulyAlive } from "@/stores/lifeState";
 import { REVIEWED_INTERACTION_ROLES, gainedAbilityReviewed } from "./characters/passiveRules";
 import type { AbilityDescriptor, AbilityInputs, InformationConstraint } from "./semantics";
@@ -86,8 +87,11 @@ export function automationEligibility({ query, descriptor, actor, roleId, simula
   // SV-5h: the same shared false-information rule the coordinator applies.
   const falseRule = falseInformationApplies(query, descriptor, roleId, simulated);
   if (!falseRule.known) return manual(falseRule.reason);
+  // BM-5c: an Exorcised Pukka is checked in the same not-woken mode the coordinator runs it in.
+  const notWoken = !simulated && descriptor.continuesWhenNotWoken ? exorcisedDemonReason(query, actor) : null;
   const evaluation = descriptor.evaluator({ actor: { binding: actor, player }, roleId, simulated,
-    functioning: !simulated && functions.known && functions.value, inputs, judgments: {}, query, constraints, ...(falseRule.value ? { mustBeFalse: true } : {}) });
+    functioning: !simulated && functions.known && functions.value, inputs, judgments: {}, query, constraints, ...(falseRule.value ? { mustBeFalse: true } : {}),
+    ...(notWoken ? { notWoken } : {}) });
   if (evaluation.kind === "unsupported") return manual(evaluation.message);
   if (evaluation.kind === "needsInput" && evaluation.requirements.some(requirement => requirement.source === "judgment")) return manual(evaluation.message);
   if (evaluation.kind === "outcome") {

@@ -21,8 +21,8 @@ describe("Goon rider architecture", () => {
 
   it("every verified night chooser is either decided by the rider or explicitly excluded (a new character is a decision)", () => {
     const choosers = VERIFIED_DESCRIPTORS.filter(chooses).map((d) => d.roleId).sort();
-    expect(choosers).toEqual(["alhadikhia", "barber", "cerenovus", "devilsadvocate", "dreamer", "exorcist", "fanggu", "fortuneteller", "gambler", "godfather",
-      "gossip", "harlot", "imp", "innkeeper", "moonchild", "monk", "nodashii", "pithag", "poisoner", "professor", "ravenkeeper", "sailor", "seamstress",
+    expect(choosers).toEqual(["alhadikhia", "assassin", "barber", "cerenovus", "devilsadvocate", "dreamer", "exorcist", "fanggu", "fortuneteller", "gambler", "godfather",
+      "gossip", "harlot", "imp", "innkeeper", "moonchild", "monk", "nodashii", "pithag", "po", "poisoner", "pukka", "professor", "ravenkeeper", "sailor", "seamstress",
       "shabaloth", "snakecharmer", "vigormortis", "vortox", "witch", "zombuul"].sort());
     expect([...GOON_EXCLUDED_CHOICES].sort()).toEqual(["barber", "gossip", "klutz", "moonchild", "professor", "slayer"]);
   });

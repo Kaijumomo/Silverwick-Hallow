@@ -122,6 +122,8 @@ export const APPROVED_EFFECT_SEMANTICS: Readonly<Record<string, EffectSemantics>
    * Storyteller fact: it blocks choosing the same player two nights running and says whether the Demon was told (stores/abilityResolution
    * reads it through exorcisedDemonReason). It moves when the Exorcist chooses again. */
   exorcistChosen: "storytellerFact",
+  /** BM-5b: the Po's charge on its own seat (3 ATTACKS): its last choice was no-one. A source-free Storyteller fact the Po's wake reads and clears. */
+  poCharged: "storytellerFact",
   /** BM-2: the Zombuul's hidden life ("you live but register as dead"): the player's stored life is the table's (dead) and this
    * source-free fact on the PLAYER says they are truly alive. Read through `isTrulyAlive` (stores/lifeState.ts) by the reviewed truth
    * readers only; it draws no token and is never projected. Written and removed only by the Life planner. */

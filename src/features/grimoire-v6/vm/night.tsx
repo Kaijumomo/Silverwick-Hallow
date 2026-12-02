@@ -83,9 +83,12 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
         : !inlineInformation ? T30_VERBS[roleKey] : undefined
       : undefined;
     const verb = player
-      ? successorChoice?.replacement ? `Choose the player who dies instead of ${game.players[successorChoice.target ?? ""]?.name || "the Mayor"}.`
+      ? successorChoice?.replacement ? roleKey === "assassin" ? `Choose the other player who dies with ${game.players[successorChoice.target ?? ""]?.name || "the Mayor"}.` : `Choose the player who dies instead of ${game.players[successorChoice.target ?? ""]?.name || "the Mayor"}.`
         : successorChoice ? roleKey === "vigormortis" ? "Which neighbouring Townsfolk is poisoned? The Minion keeps their ability." : "Choose the Minion who becomes the new Imp."
-        : idleVerb ?? t30Verb ?? (engine.manual || inlineInformation ? engine.role?.ability ?? current.prompt
+        : idleVerb ?? t30Verb ?? (engine.pukkaNight?.pending && engine.pukkaNight.dies && !resolved && !engine.skipReason
+        ? engine.pukkaNight.notWoken ? `The Exorcist chose the Pukka, so they do not wake. ${game.players[engine.pukkaNight.pending.holder.playerId]?.name || "The player"} dies from last night's poison.`
+          : `Choose a player to poison. ${game.players[engine.pukkaNight.pending.holder.playerId]?.name || "The player"} was poisoned last night and dies when you choose.`
+        : engine.manual || inlineInformation ? engine.role?.ability ?? current.prompt
         : engine.ability?.kind === "guided" ? engine.ability.descriptor.presentation.action : current.prompt)
       : current.prompt;
     // PO review A03/C07: an impaired player is named by the pill beside the name, and the routine procedure lines
@@ -111,8 +114,14 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
     const waiting = !engine.skipReason && canTarget && !resolved && !!picker && picker.owner === engine.owner || !!successorChoice;
     const celebrated = success?.key === current.stepKey && success.game === game;
     let result = "", resultHint = "";
+    // BM-5b: the Po that chose nobody tonight carries the official 3 ATTACKS token: one plain line says what that means for tomorrow.
+    const poChoseNobody = roleKey === "po" && resolved && !!seat?.effects.some((effect) => effect.type === "poCharged" && effect.state === "active"
+      && effect.appliedAt?.phase === "night" && effect.appliedAt.day === game.day);
     if (!inlineInformation) {
-      if (direct && resolved) {
+      if (poChoseNobody) {
+        result = "Nobody chosen.";
+        resultHint = "3 ATTACKS: the Po chooses three players next night.";
+      } else if (direct && resolved) {
         result = targetName ? `${targetName} chosen.` : "";
         resultHint = engine.needed > 1 ? roleKey === "innkeeper" ? "Tap order sets who is drunk." : ""
           : canTarget ? "Tap another player to change." : correction?.message ?? "";
@@ -121,13 +130,30 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
         resultHint = steps.slice(engine.currentIndex + 1).some((step) => !stepResolved(game, step, engine.settled)) ? "Continuing…" : "";
       }
     }
+    // BM-5c: the Pukka's card. Before the tap: who is pending. After: who is poisoned and who died of last night's poison (derived from the
+    // Effects, never stored). An Exorcised Pukka does not wake: its card resolves last night's death by itself.
+    const pukka = roleKey === "pukka" && engine.pukkaNight ? engine.pukkaNight : null;
+    const nameOfPlayer = (id: string | undefined) => (id && game.players[id]?.name) || "The player";
+    const pukkaMine = (effect: { sourceCharacter?: string; sourceParticipant?: { kind: string; participantId?: string } }) =>
+      effect.sourceCharacter === "pukka" && effect.sourceParticipant?.kind === "participant" && effect.sourceParticipant.participantId === seat?.participantId;
+    const pukkaTonight = (effect: { appliedAt?: { phase: string; day?: number } }) => effect.appliedAt?.phase === "night" && effect.appliedAt.day === game.day;
+    const pukkaDied = pukka && resolved ? Object.values(game.players).find((p) => !p.isEmpty && !p.alive && p.effects.some((e) => e.type === "poisoned" && e.lifetime.kind === "untilDawn" && pukkaMine(e) && pukkaTonight(e))) : undefined;
+    const pukkaChosen = pukka && resolved && !pukka.notWoken ? Object.values(game.players).find((p) => !p.isEmpty && p.effects.some((e) => e.type === "poisoned" && e.lifetime.kind === "manual" && pukkaMine(e) && pukkaTonight(e))) : undefined;
+    if (pukka && resolved && !inlineInformation) {
+      result = pukka.notWoken ? "The Pukka did not wake." : pukkaChosen ? `${nameOfPlayer(pukkaChosen.id)} chosen.` : "";
+      resultHint = pukkaDied ? `${nameOfPlayer(pukkaDied.id)} dies from last night's poison.` : "";
+    }
     // PO 2026-11-21 (T30 cleanup): the Professor may shake their head instead, as the Seamstress does: it closes tonight's step only and
     // uses nothing. It sits at the right end of the "Tap a player" line so the card does not grow taller.
-    const notTonight = (roleKey === "professor" || roleKey === "pithag") && player && !current.gainedFrom && !resolved && !engine.skipReason && canTarget && !successorChoice
+    // BM-5b: the Po's Not Tonight is its choice of nobody: it commits the 3 ATTACKS charge (the Po may choose no-one), so it goes through the
+    // ability coordinator, with one Undo; a charged Po has no Not Tonight (it must choose three).
+    const poNobody = roleKey === "po" && !engine.poCharged;
+    const notTonight = (roleKey === "professor" || roleKey === "pithag" || roleKey === "assassin" || poNobody) && player && !current.gainedFrom && !resolved && !engine.skipReason && canTarget && !successorChoice
       ? {
         label: "Not Tonight",
         run: () => {
           if (!engine.visible || useStorytellerStore.getState().game !== game) return;
+          if (poNobody) { useTargetPicker.getState().cancel(); engine.commitNobody(); return; }
           const result = useStorytellerStore.getState().setNightStepStatus(game.day, current.stepKey, "done", captureCharacterActionContext());
           if (!result.ok) { flash(result.message); return; }
           useTargetPicker.getState().cancel();
@@ -143,8 +169,9 @@ export function useNightVm(ctx: V6Ctx): SliceResult {
       impOn: falseInformation || drunk || marionette || poisoned,
       impLabel: falseInformation ? "Vortox" : drunk ? "Drunk" : marionette ? "Marionette" : "Poisoned",
       impHint: falseInformation ? "false info" : "any info",
-      waiting: waiting || !!notTonight, waitAction: notTonight ?? null, waitText: successorChoice?.replacement ? "Tap the player who dies instead"
+      waiting: waiting || !!notTonight, waitAction: notTonight ?? null, waitText: successorChoice?.replacement ? roleKey === "assassin" ? "Tap the other player who dies" : "Tap the player who dies instead"
         : successorChoice ? roleKey === "vigormortis" ? "Tap the neighbouring Townsfolk who is poisoned" : "Choose the new Imp on the board"
+        : roleKey === "po" && engine.poCharged ? engine.picks.length === 0 ? "3 ATTACKS: tap three players in order" : engine.picks.length === 1 ? "Choose two more players on the board" : "Choose one more player on the board"
         : engine.needed > 1 ? engine.picks.length ? "Choose one more player on the board" : "Tap two players on the board" : "Tap a player on the board",
       picks: engine.picks.map((pick) => ({ name: game.players[pick.playerId]?.name ?? "" })),
       hasNumber: false, numberOpts: [], hasToken: false,

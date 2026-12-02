@@ -86,7 +86,9 @@ export function planSourceAbilityLoss(
       // earlier character change. Any new source ability transition ends that
       // residue too; requiring the current role to match would revive it when
       // the source changes back to the recorded character.
-      const supported = effect.sourceCharacter === "poisoner" && effect.type === "poisoned" || effect.sourceCharacter === "monk" && effect.type === "safeFromDemon" ||
+      // BM-5c: the Pukka's POISONED (the pending victim, and a dead victim's until-dawn poison) ends with the Pukka's ability: a Pukka that dies or
+      // changes character takes its poison and its pending death away ("a new Pukka starts with no victim").
+      const supported = effect.sourceCharacter === "poisoner" && effect.type === "poisoned" || effect.sourceCharacter === "pukka" && effect.type === "poisoned" || effect.sourceCharacter === "monk" && effect.type === "safeFromDemon" ||
         effect.sourceCharacter === "innkeeper" && (effect.type === "cannotDie" || effect.type === "drunk") ||
         effect.sourceCharacter === "vigormortis" && (effect.type === "poisoned" || effect.type === "retainsAbility") || effect.sourceCharacter === "witch" && effect.type === "witchCurse" ||
         // SV-4a: the Cerenovus's MAD applies only while it functions, so a Cerenovus that dies or changes character takes it away (a
@@ -113,6 +115,20 @@ export function planSourceAbilityLoss(
       { historyId: nextHistoryId, effectId: () => "unused" });
       if (!result.ok) return result;
       if (result.changed) { effects.push(result.plan); working = applyEffectPlan(working, result.plan); }
+    }
+  }
+  // BM-5b: the Po's 3 ATTACKS sits on the Po's own seat with no source, so it goes with the Po's character ("a new Po starts uncharged").
+  // A death keeps it (a dead Po does not wake, and the Professor's resurrection finds the Po as it was).
+  if (characterChange) {
+    for (const player of Object.values(working.players)) {
+      if (player.isEmpty || !player.participantId || !lost.has(player.participantId)) continue;
+      for (const effect of player.effects.filter((candidate) => candidate.type === "poCharged")) {
+        const result = planEffectTransaction(working, { intents: [{ kind: "remove", target: { playerId: player.id, participantId: player.participantId }, effectId: effect.id }],
+          ...(resolutionId ? { resolutionId } : {}), context: { provenance: { reason: "Source ability ended" } } },
+        { historyId: nextHistoryId, effectId: () => "unused" });
+        if (!result.ok) return result;
+        if (result.changed) { effects.push(result.plan); working = applyEffectPlan(working, result.plan); }
+      }
     }
   }
   const removed = (game.voting?.modifiers ?? []).filter(m => lost.has(m.source.participantId));

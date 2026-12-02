@@ -33,7 +33,7 @@ import { wakeIdentity } from "./wakeIdentity";
 import { gainedRoleOf } from "./gainedAbility";
 import { runsGainedAbility } from "@/abilities/characters/passiveRules";
 import { exorcisedDemonReason } from "@/abilities/characters/exorcist";
-import { GOON_SOURCE, goonCuts, goonOperations, goonRider, withRiderOperations } from "@/abilities/characters/goon";
+import { GOON_RESOLVES_FIRST, GOON_SOURCE, goonCuts, goonOperations, goonRider, withRiderOperations } from "@/abilities/characters/goon";
 import type { MutationContext } from "./history";
 import type {
   ExecutionOutcome,
@@ -988,9 +988,12 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
     modifiers: environment.modifiers ?? activeModifiers(game, environment.registry) });
   // BM-1c: the ONE shared "does not wake tonight" rule. A Demon a functioning Exorcist chose tonight does not use their ordinary night wake;
   // no Demon's own file knows about the Exorcist. Triggered steps, dusk steps and every lasting power are other paths and never reach here.
+  let notWoken: string | undefined;
   if (request.invocationPath === "nightOrder" && performsActual) {
     const exorcised = exorcisedDemonReason(query, actorBinding);
-    if (exorcised) return refuse("notApplicable", exorcised);
+    // BM-5c: the Pukka's earlier poison still kills (descriptor.continuesWhenNotWoken); every other Demon is refused as before.
+    if (exorcised && !descriptor.continuesWhenNotWoken) return refuse("notApplicable", exorcised);
+    if (exorcised) notWoken = exorcised;
   }
   const automation = automationEligibility({ query, descriptor, actor: actorBinding, roleId: request.roleId, simulated, inputs });
   if (automation.kind === "manual") return refuse("unsupported", automation.reason);
@@ -1005,13 +1008,14 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
   }
   // BM-4c: the ONE shared Goon rule (src/abilities/characters/goon.ts). The first player to choose a working Goon with their own ability at
   // night is drunk at that moment, whoever they are (an impaired or simulated chooser too), so their ability resolves as drunk.
-  const goon = request.invocationPath === "nightOrder" || request.invocationPath === "nightTrigger"
+  // A Demon that does not wake (the Exorcised Pukka) chose nobody: a tapped Goon changes nothing.
+  const goon = !notWoken && (request.invocationPath === "nightOrder" || request.invocationPath === "nightTrigger")
     ? goonRider(query, { descriptor, roleId: request.roleId, inputs, actor: actorBinding, path: request.invocationPath }) : ({ kind: "none" } as const);
   if (goon.kind === "unsupported") return refuse("unsupported", goon.message);
   let goonFrom: number | undefined;
   if (goon.kind === "triggers") {
     if (goonCuts(goon) && functioning && !simulated) goonFrom = goon.cutAt;
-    else functioning = false;
+    else if (!GOON_RESOLVES_FIRST.has(request.roleId)) functioning = false;
   }
   // Slice 7: the verified trigger must be established from authoritative state
   // (Life Event Window with coverage); unknown is an explicit Storyteller
@@ -1063,7 +1067,7 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
   if (!falseRule.known) return refuse("unsupported", falseRule.reason);
   const mustBeFalse = falseRule.value;
   const evaluationContext: AbilityEvaluationContext = { actor: { binding: actorBinding, player: actor }, roleId: request.roleId, simulated, functioning,
-    inputs, judgments, query, constraints, ...(mustBeFalse ? { mustBeFalse } : {}), ...(goonFrom !== undefined ? { goonFrom } : {}), ...(consumeTrigger ? { trigger: { eventId: request.fingerprint.trigger!.eventId } } : {}) };
+    inputs, judgments, query, constraints, ...(mustBeFalse ? { mustBeFalse } : {}), ...(goonFrom !== undefined ? { goonFrom } : {}), ...(notWoken !== undefined ? { notWoken } : {}), ...(consumeTrigger ? { trigger: { eventId: request.fingerprint.trigger!.eventId } } : {}) };
   const evaluation = descriptor.evaluator(evaluationContext);
   switch (evaluation.kind) {
     case "needsInput": return evaluation.requirements.some(requirement => requirement.source === "judgment")
@@ -1092,11 +1096,18 @@ function plan(game: StorytellerLobbyRecord, request: AbilityResolutionRequest, e
   // `storytellerFact`, with no source participant / source character. It is
   // Storyteller-owned bookkeeping, not an outcome of the ability functioning.
   const declaredFacts = Array.isArray(descriptor.independentFacts) ? descriptor.independentFacts : [];
+  // BM-5b: taking away a source-free fact of a declared type is the same bookkeeping (the Po's three attacks clear its 3 ATTACKS even when it is
+  // drunk, and an Exorcist that was impaired still moves its CHOSEN).
+  const removesDeclaredFact = (intent: { target: { playerId: string }; effectId: string }) => {
+    const held = game.players[intent.target.playerId]?.effects.find((effect) => effect.id === intent.effectId);
+    return !!held && declaredFacts.includes(held.type) && effectSemanticsOf(held.type) === "storytellerFact" && !held.sourceParticipant && !held.sourceCharacter;
+  };
   const independentFact = (operation: AbilityOperation) => operation.domain === "effect" && operation.intents.length > 0 &&
-    operation.intents.every((intent) => isObject(intent) && intent.kind === "apply" && isObject(intent.effect) &&
+    operation.intents.every((intent) => isObject(intent) && (intent.kind === "remove" ? isObject(intent.target) && typeof intent.effectId === "string" && removesDeclaredFact(intent)
+      : intent.kind === "apply" && isObject(intent.effect) &&
       typeof intent.effect.type === "string" && declaredFacts.includes(intent.effect.type) &&
       effectSemanticsOf(intent.effect.type) === "storytellerFact" &&
-      intent.effect.source === undefined && intent.effect.sourceCharacter === undefined);
+      intent.effect.source === undefined && intent.effect.sourceCharacter === undefined));
   // A non-functioning ability changes no Current State beyond recording its use
   // (and, for a real -- never simulated -- actor, a declared independent fact).
   if (!functioning && !simulated && outcome.operations.some((operation) => isMechanical(operation.domain) && !usesOwnAbility(operation) && !independentFact(operation))) {

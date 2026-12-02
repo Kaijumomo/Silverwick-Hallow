@@ -1,6 +1,6 @@
 import { SAILOR_RULING_PREFIX } from "@/abilities/characters/sailor";
 import { arbitraryTapGrandmother } from "./grandmotherTap";
-import { EXORCIST_RULING_PREFIX } from "@/abilities/characters/exorcist";
+import { EXORCIST_RULING_PREFIX, exorcisedDemonReason } from "@/abilities/characters/exorcist";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { CANONICAL_ABILITY_SEMANTICS, type AbilityDescriptor, type AbilityInputValue } from "@/abilities/semantics";
 import { automationEligibility } from "@/abilities/automationEligibility";
@@ -20,6 +20,9 @@ import { runsGainedAbility } from "@/abilities/characters/passiveRules";
 import { mayorBounceOffered, subjectId, PIT_HAG_PROTECTED } from "@/abilities/characters/shared";
 import { PIT_HAG_SOURCE } from "@/stores/gameRuleFactRegistry";
 import { MAYOR_BOUNCE } from "@/abilities/characters/imp";
+import { assassinMayorOffered } from "@/abilities/characters/mayorBounce";
+import { PO_CHARGED, PO_TARGET, PO_TRIPLE } from "@/abilities/characters/po";
+import { PUKKA_TARGET, pukkaPending } from "@/abilities/characters/pukka";
 import { participantAllowed } from "@/features/abilities/RequirementInput";
 import { pendingMoonchildChoice } from "@/abilities/characters/moonchild";
 import { deriveNightWork, stepResolved, unfinishedNightWork, type NightWork, type TriggeredNightWork, type UnfinishedNightWork } from "@/features/nightOrder/nightWork";
@@ -39,7 +42,7 @@ import { pitHagSourceTonight } from "./newCharacters";
 
 const semantics = CANONICAL_ABILITY_SEMANTICS;
 /** Characters whose whole action is tapped on the board (T30 design). Others keep the ability workspace. */
-const BOARD_ROLES = new Set(["innkeeper", "shabaloth", "gambler", "godfather", "professor", "moonchild", "vigormortis", "cerenovus", "pithag"]);
+const BOARD_ROLES = new Set(["innkeeper", "shabaloth", "gambler", "godfather", "professor", "assassin", "moonchild", "vigormortis", "cerenovus", "pithag"]);
 /** A player tapped on the board, then a character picked from the board's character picker (the Gambler's guess; SV-4a: the Cerenovus's
  * madness, a Townsfolk or an Outsider, tokens only, no player names). */
 const CHARACTER_PICKS: Record<string, { input: string; title: string; kicker: (target: string) => string; types?: RoleType[] }> = {
@@ -59,6 +62,8 @@ export type PitHagChoice = { stepKey: string; target: ParticipantBinding; roleId
  * still falls back to the ability workspace in `choose`.
  */
 const boardTarget = (descriptor: AbilityDescriptor) => {
+  // BM-5b: the Po's card is one board tap (an attack) or three (charged); its two inputs are filled by the card (see withPoShape).
+  if (descriptor.roleId === "po") return true;
   const [first, ...rest] = descriptor.inputs;
   if (!first || first.kind !== "participant" || first.source === "judgment") return false;
   if (descriptor.presentation.complexity === "simple") return descriptor.inputs.length === 1 && (first.count ?? 1) === 1;
@@ -226,7 +231,10 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
   const inlineInformation = !!(butlerTurn || preparedInformation || current?.kind === "player" && NIGHT_INFORMATION_ROLES.has(current.effectiveRoleId)
     && ability?.kind === "guided" && (!!eligible || resolved || manualRavenkeeper));
   const direct = !inlineInformation && eligible && ability?.kind === "guided" && !ability.invocationPath && boardTarget(ability.descriptor);
-  const needed = ability?.kind === "guided" ? pickCount(ability.descriptor) : 1;
+  // BM-5b: a charged Po (3 ATTACKS on its seat) taps three players in order; the third tap commits, nothing is confirmed.
+  const poCharged = current?.kind === "player" && current.effectiveRoleId === "po" && !current.gainedFrom && !!actor && actor.actualRole === "po"
+    && actor.effects.some((effect) => effect.type === PO_CHARGED && effect.state === "active");
+  const needed = ability?.kind === "guided" ? poCharged ? 3 : pickCount(ability.descriptor) : 1;
   const correction = current && resolved ? getNightActionCorrection(game, game.day, current.stepKey) : null;
   const question = current && !resolved ? probed.questions.get(current.stepKey) ?? null : null;
   const pendingRuling = tapRuling && tapRuling.game === game && tapRuling.stepKey === current?.stepKey ? tapRuling : null;
@@ -317,6 +325,14 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
     } });
   };
 
+  /** BM-5b: the Po's card sends exactly one shape -- the other of its two inputs is an empty answer (nobody). */
+  const withPoShape = (inputs: Record<string, AbilityInputValue>): Record<string, AbilityInputValue> => {
+    if (current?.kind !== "player" || current.effectiveRoleId !== "po" || ability?.kind !== "guided") return inputs;
+    const filled = { ...inputs };
+    for (const input of ability.descriptor.inputs) if (!(input.id in filled)) filled[input.id] = { kind: "participant", participants: [] };
+    return filled;
+  };
+
   const choose = (target: ParticipantBinding) => {
     // A hidden or superseded callback never resolves against a different game.
     if (!live.current.visible || usePrivacyStore.getState().enabled || live.current.current?.stepKey !== current?.stepKey
@@ -332,19 +348,22 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
       const chosen = [...picks, target];
       if (chosen.length < needed) { setPicks(chosen); return; }
       setPicks(EMPTY_PICKS);
-      commitPicks(chosen, input.id); return;
+      commitPicks(chosen, poCharged ? PO_TRIPLE : input.id); return;
     }
     if (CHARACTER_PICKS[current.effectiveRoleId] && !successorChoice) { chooseGuess(target, input.id); return; }
     if (successorChoice && (live.current.successorChoice !== successorChoice || successorChoice.game !== game || successorChoice.stepKey !== current.stepKey)) return;
-    const inputs = successorChoice
+    const inputs = withPoShape(successorChoice
       ? { ...successorChoice.inputs, [successorChoice.id]: { kind: "participant" as const, participants: [target] } }
-      : { ...rulings[rulingKey(current.stepKey)], [input.id]: { kind: "participant" as const, participants: [target] } };
+      : { ...rulings[rulingKey(current.stepKey)], [input.id]: { kind: "participant" as const, participants: [target] } });
     const fingerprint = captureFingerprint(game, current.playerId, { day: game.day, stepKey: current.stepKey });
     if (!fingerprint) { setError("This player is no longer seated."); return; }
     const request = { mode: "guided" as const, invocationPath: "nightOrder" as const, fingerprint, roleId: current.effectiveRoleId, inputs, completeStep: true };
     // The Mayor: the Storyteller's "Mayor dies / another player dies" is asked before anything is planned (a protected Mayor never gets here
     // as a question: the death gate says nobody dies, and the plan below handles it).
-    if (current.effectiveRoleId === "imp" && !successorChoice && query && target.participantId !== actor?.participantId && actor && (() => { const works = query.abilityFunctions(bindingOf(actor)); return works.known && works.value; })() && mayorBounceOffered(query, target)) {
+    const mayorRole = current.effectiveRoleId === "imp" || current.effectiveRoleId === "assassin" || (current.effectiveRoleId === "po" && !poCharged);
+    // PO decision 2026-12-02: the Imp's workflow is reused for the Po (a Demon's attack) and, with its own reading, for the Assassin (the Mayor always dies; a second death is optional).
+    if (mayorRole && !successorChoice && query && target.participantId !== actor?.participantId && actor && (() => { const works = query.abilityFunctions(bindingOf(actor)); return works.known && works.value; })()
+      && (current.effectiveRoleId === "assassin" ? assassinMayorOffered(query, target) : mayorBounceOffered(query, target))) {
       useTargetPicker.getState().cancel(); setError(null);
       setTapRuling({ game, stepKey: current.stepKey, inputs, id: subjectId(MAYOR_BOUNCE, target), kind: "mayor", target });
       return;
@@ -456,7 +475,7 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
     if (!current || current.kind !== "player" || ability?.kind !== "guided" || !script) return;
     const fingerprint = captureFingerprint(game, current.playerId, { day: game.day, stepKey: current.stepKey });
     if (!fingerprint) { setError("This player is no longer seated."); return; }
-    let inputs: Record<string, AbilityInputValue> = { [inputId]: { kind: "participant", participants: chosen } };
+    let inputs: Record<string, AbilityInputValue> = withPoShape({ [inputId]: { kind: "participant", participants: chosen } });
     const env = { script, registry, semantics };
     const make = () => ({ mode: "guided" as const, invocationPath: "nightOrder" as const, fingerprint, roleId: current.effectiveRoleId, inputs, completeStep: true });
     let plan = planAbilityResolution(game, make(), env);
@@ -573,6 +592,18 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
   // (an Undo back to the start of the Night and a replay) resolves the choice again.
   const moonchildChoice = current?.kind === "player" && current.effectiveRoleId === "moonchild" && query && actor?.participantId
     ? pendingMoonchildChoice(query, bindingOf(actor)) : null;
+  // BM-5c: an Exorcised Pukka does not wake, but last night's victim still dies: the card resolves it by itself when its step is reached (the
+  // Moonchild's pattern below), once, with the same guard against a repeat after Undo. With nobody pending the plan says "does not wake" instead.
+  const pukkaNight = current?.kind === "player" && current.effectiveRoleId === "pukka" && !current.gainedFrom && !!actor?.participantId && actor.actualRole === "pukka" && !!query
+    ? (() => {
+      const pending = pukkaPending(query, bindingOf(actor))[0] ?? null;
+      const works = query.abilityFunctions(bindingOf(actor));
+      // The card only says "dies" when the death will really happen: a living victim and a Pukka whose ability works (a drunk Pukka leaves it pending).
+      const alive = pending ? query.trulyAlive(pending.holder) : null;
+      const dies = !!alive && alive.known && alive.value && works.known && works.value;
+      return { notWoken: !!exorcisedDemonReason(query, bindingOf(actor)), pending, dies };
+    })()
+    : null;
   const autoResolved = useRef<{ step: string | undefined; keys: Set<string> }>({ step: undefined, keys: new Set() });
   useEffect(() => {
     if (autoResolved.current.step !== current?.stepKey) autoResolved.current = { step: current?.stepKey, keys: new Set() };
@@ -583,6 +614,15 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
     choose(moonchildChoice.target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moonchildChoice?.effectId, visible, paused, workspace, canTarget, resolved, skipReason, current?.stepKey]);
+  useEffect(() => {
+    if (autoResolved.current.step !== current?.stepKey) autoResolved.current = { step: current?.stepKey, keys: new Set() };
+    if (!pukkaNight?.notWoken || !pukkaNight.pending || !visible || paused || workspace || !canTarget || resolved || skipReason || !current) return;
+    const key = `${current.stepKey}:pukka:${pukkaNight.pending.effect.id}`;
+    if (autoResolved.current.keys.has(key)) return;
+    autoResolved.current.keys.add(key);
+    commitPicks([], PUKKA_TARGET);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pukkaNight?.notWoken, pukkaNight?.pending?.effect.id, visible, paused, workspace, canTarget, resolved, skipReason, current?.stepKey]);
   // Dusk: the Shabaloth may regurgitate one of last night's chosen dead players. The Storyteller taps them on the board, or simply
   // goes on; it is settled before the Shabaloth's own step, so a returning player acts tonight like any living player.
   const regurgitation = pos.kind === "dusk" && query ? duskRegurgitation(game, query) : null;
@@ -701,7 +741,7 @@ export function useNightEngine(ctx: V6Ctx, information: RefObject<NightInformati
 
   return {
     active, visible, work, steps, unfinished, pos, current, currentIndex, positionIndex, resolved, actor, role, ability, query,
-    eligible, direct, canTarget, question, answerQuestion, skipReason, settled, moonchildChoice, regurgitation, needed, picks, guessFor, cerenovusChoice, pitHagChoice, arbitraryNight, pitHagSource, arbitraryMode, setArbitraryMode, inlineInformation, preparedInformation, butlerTurn, barberTurn, philosopherTurn, courtierTurn, dreamerTurn, twinTurn, grandmotherTurn, bureaucrat, manual, manualRavenkeeper, correction,
+    eligible, direct, canTarget, poCharged, pukkaNight, commitNobody: () => commitPicks([], PO_TARGET), question, answerQuestion, skipReason, settled, moonchildChoice, regurgitation, needed, picks, guessFor, cerenovusChoice, pitHagChoice, arbitraryNight, pitHagSource, arbitraryMode, setArbitraryMode, inlineInformation, preparedInformation, butlerTurn, barberTurn, philosopherTurn, courtierTurn, dreamerTurn, twinTurn, grandmotherTurn, bureaucrat, manual, manualRavenkeeper, correction,
     workspace, setWorkspace, setPaused, error, setError, success, successorChoice, tapRuling: pendingRuling, answerTapRuling, picker, refused, owner, actionContext,
     navigate, gotoCheckpoint, prev, next, beginDay, openWorkspace, openTrigger, requireManual, finish,
   };

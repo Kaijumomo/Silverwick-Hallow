@@ -66,7 +66,10 @@ describe("coverage level and evidence (Stage 5A-1)", () => {
     // BM-4a moved the Courtier from generic to guided (a wake until used: any character of the script, one sourced drunk Effect, 3 nights and 3 days).
     // BM-4b moved the Minstrel from generic to reviewed (no night step: a game-rule fact recorded at a Minion's execution, drunkenness derived by the Rules Query).
     // BM-4c moved the Goon from partial to guided (no night step: the shared rider in the ability coordinator, one sourced drunk Effect, the alignment change).
-    expect(coverageSummary(manifest).byLevel).toEqual({ guided: 49, reviewed: 23, partial: 52, generic: 57 });
+    // BM-5a moved the Assassin from partial to guided (a wake until used: one kill through the shared death gate, the Goon exception).
+    // BM-5b moved the Po from partial to guided (a wake: one attack or nobody, the 3 ATTACKS charge, three attacks in one commit).
+    // BM-5c moved the Pukka from generic to guided (a first-night and other-night wake: the sourced poison, the delayed death, the Exorcised continuation).
+    expect(coverageSummary(manifest).byLevel).toEqual({ guided: 52, reviewed: 23, partial: 51, generic: 55 });
   });
 
   it("level follows the facts the gates read", () => {
