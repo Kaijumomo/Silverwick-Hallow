@@ -1,6 +1,8 @@
 import type { AbilityDescriptor } from "../semantics";
 import { assassinMayor, assassinMayorOffered } from "./mayorBounce";
-import { scarletWomanSuccession } from "./scarletWoman";
+import { participantStepKey } from "@/stores/nightProgress";
+import { ASSASSIN_SUCCESSION, scarletWomanSuccession } from "./scarletWoman";
+import { toldRoleChangeIntents } from "@/stores/roleResolution";
 import { ask, deathAttempt, deathOf, firstParticipant, lifeOperation, nameOf, requireLivingActor, tokenOutcome } from "./shared";
 
 /**
@@ -15,7 +17,8 @@ import { ask, deathAttempt, deathOf, firstParticipant, lifeOperation, nameOf, re
  *    Zombuul's hidden life (LS-2a) and is stopped only by a Pit-Hag night's own question. No Grandmother rider (a Minion's kill is not a Demon's).
  *  - A dead target: nothing happens, the use is spent. Itself: allowed, the Assassin dies.
  *  - A working Mayor ALWAYS dies, even if protected; the Storyteller may add one more death (PO ruling 2026-12-02; the Night card asks, mayorBounce.ts). A death
- *    a Scarlet Woman could answer stays by hand.
+ *    A Scarlet Woman takes over the Imp, Po or Pukka it kills in the same commit (PO ruling 2026-12-02); other Demons, and a Mayor plus a Demon in one
+ *    action, stay by hand.
  *  - The Goon: a WORKING Assassin that chooses the Goon kills it and the Goon turns evil (the shared Goon rider still marks the Assassin drunk
  *    and flips the alignment, but the Assassin's own kill resolves first: GOON_RESOLVES_FIRST in goon.ts).
  * The ability is spent with the `useAbility` Life intent, so the NO ABILITY token, the vanishing night row and Undo all follow the shared rules.
@@ -63,9 +66,17 @@ export const ASSASSIN: AbilityDescriptor = {
     const death = deathAttempt(context, target, "assassin");
     if (death.kind === "ask") return ask(death.message, death.requirement);
     if (death.kind === "survives") return spent();
-    const succession = scarletWomanSuccession(query, target, undefined, false);
-    if (succession.kind !== "none") {
-      return { kind: "unsupported", message: succession.kind === "manual" ? succession.reason : "A Scarlet Woman succession for this Demon is not modeled -- resolve manually." };
+    // PO decision 2026-12-02: a Scarlet Woman takes over the Imp, the Po or the Pukka the Assassin kills, in the same commit (she becomes that Demon
+    // in every way, and is told). Anything uncertain, or another Demon, is the Storyteller's whole action.
+    const succession = scarletWomanSuccession(query, target, undefined, false, ASSASSIN_SUCCESSION);
+    if (succession.kind === "manual") return { kind: "unsupported", message: succession.reason };
+    if (succession.kind === "successor") {
+      const demon = query.participant(target)!.actualRole;
+      return tokenOutcome(context, "assassin", [
+        lifeOperation([use, deathOf(target, death)]),
+        { domain: "role", intents: toldRoleChangeIntents(query.participant(succession.target)!, demon) },
+        { domain: "nightStep", day: query.game.day, stepKey: participantStepKey(succession.target.participantId, demon), status: "skipped" },
+      ], true);
     }
     return tokenOutcome(context, "assassin", [lifeOperation([use, deathOf(target, death)])]);
   },

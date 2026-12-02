@@ -141,3 +141,17 @@ it("'Mayor And Another Die' then a board tap kills both in one commit; a protect
   act(() => store.getState().undo());
   expect([game().players.p1!.alive, game().players.p5!.alive]).toEqual([true, true]);
 });
+
+// PO decision 2026-12-02: a Scarlet Woman takes over the Demon the Assassin kills, automatically, in one commit.
+it("one board tap on the Po kills it, the Scarlet Woman becomes the Po and is told, the use is spent, and one Undo restores all", () => {
+  open(proofGame(["assassin", "scarletwoman", "chef", "empath", "po", "soldier", "fool"], "night", 3));
+  tap("p4");
+  expect(game().players.p4!.alive).toBe(false);
+  expect(game().players.p1!.actualRole).toBe("po");
+  expect(game().players.p1!.shownRole).toBe("po");
+  expect(game().players.p0!.abilityUsed).toBe(true);
+  expect(screen.getAllByText("Completed").length).toBeGreaterThan(0);
+  expect(store.getState().undoStack).toHaveLength(1);
+  act(() => store.getState().undo());
+  expect([game().players.p4!.alive, game().players.p1!.actualRole, !!game().players.p0!.abilityUsed]).toEqual([true, "scarletwoman", false]);
+});

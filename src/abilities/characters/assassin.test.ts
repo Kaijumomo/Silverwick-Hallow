@@ -102,10 +102,29 @@ describe("Assassin", () => {
     });
   });
 
-  it("killing the Imp while a Scarlet Woman could take over goes by hand; with none it is an ordinary death", () => {
-    const withWoman = night(["assassin", "scarletwoman", "chef", "empath", "imp", "soldier", "monk"]);
-    expect(kill(withWoman, "p4")).toMatchObject({ ok: false, code: "unsupported" });
-    expect(planned(kill(night(), "p4")).players.p4!.alive).toBe(false);
+  describe("a Scarlet Woman takes over the Demon the Assassin kills (PO decision 2026-12-02: the Imp, the Po and the Pukka)", () => {
+    const rolesWith = (demon: string) => ["assassin", "scarletwoman", "chef", "empath", demon, "soldier", "monk"];
+    it.each(["imp", "po", "pukka"])("the %s dies and the Scarlet Woman becomes that Demon in the same commit, is told, and the use is spent", (demon) => {
+      const g = night(rolesWith(demon));
+      const next = planned(kill(g, "p4"));
+      expect(next.players.p4!.alive).toBe(false);
+      expect(next.players.p1!.actualRole).toBe(demon);
+      expect(next.players.p1!.shownRole).toBe(demon);
+      expect(next.players.p1!.alive).toBe(true);
+      expect(next.players.p0!.abilityUsed).toBe(true);
+    });
+    it("fewer than five alive: no takeover, the Demon just dies; a drunk Scarlet Woman does not take over either", () => {
+      const four = patchPlayer(patchPlayer(patchPlayer(night(rolesWith("imp")), "p5", { alive: false }), "p6", { alive: false }), "p3", { alive: false });
+      const next = planned(kill(four, "p4"));
+      expect(next.players.p1!.actualRole).toBe("scarletwoman");
+      const drunk = planned(kill(impair(night(rolesWith("imp")), "p1", "drunk"), "p4"));
+      expect([drunk.players.p4!.alive, drunk.players.p1!.actualRole]).toEqual([false, "scarletwoman"]);
+    });
+    it("another Demon, or two Scarlet Women, stay the Storyteller's whole action; with no Scarlet Woman it is an ordinary death", () => {
+      expect(kill(night(rolesWith("shabaloth")), "p4")).toMatchObject({ ok: false, code: "unsupported" });
+      expect(kill(night(["assassin", "scarletwoman", "chef", "scarletwoman", "imp", "soldier", "monk"]), "p4")).toMatchObject({ ok: false, code: "unsupported" });
+      expect(planned(kill(night(), "p4")).players.p4!.alive).toBe(false);
+    });
   });
 
   it("a homebrew copy inherits nothing", () => {
